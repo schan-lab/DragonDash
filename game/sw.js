@@ -1,13 +1,17 @@
 /* Dragon Dash — Service Worker (offline-capable PWA) */
-const VERSION = "v13";
+const VERSION = "v14";
 const SHELL_CACHE = `dd-shell-${VERSION}`;
 const RUNTIME_CACHE = `dd-runtime-${VERSION}`;
 
-/* App shell: small, critical files precached on install so the game boots offline.
-   Larger assets (models / textures / skyboxes) are cached on first use at runtime. */
+// First-load requests can finish before the worker controls the page.
+// Install a complete, versioned set so the next launch can be offline.
 const SHELL_ASSETS = [
   "./",
   "./index.html",
+  "./arcade.css",
+  "./skyway.js",
+  "./assets/sky/workshop.svg",
+  "./assets/sky/brick.svg",
   "./manifest.webmanifest",
   "./lib/babylon.js",
   "./lib/babylonjs.loaders.min.js",
@@ -20,7 +24,25 @@ const SHELL_ASSETS = [
   "./icons/maskable-192.png",
   "./icons/maskable-512.png",
   "./icons/apple-touch-icon.png",
-  "./icons/favicon.png"
+  "./icons/favicon.png",
+  "./assets/ground/grass_ao.jpg",
+  "./assets/ground/grass_color.jpg",
+  "./assets/ground/grass_normal.jpg",
+  "./assets/ground/grass_rough.jpg",
+  "./assets/ground/lava_color.jpg",
+  "./assets/ground/lava_emit.jpg",
+  "./assets/ground/lava_normal.jpg",
+  "./assets/ground/lava_rough.jpg",
+  "./assets/sky/grass.hdr",
+  "./assets/sky/magma.jpg",
+  "./assets/sky/space.jpg",
+  "./bird2.glb",
+  "./models/brave.glb",
+  "./models/evil_spirit.glb",
+  "./models/golem.glb",
+  "./models/hero_main.glb",
+  "./models/kira.glb",
+  "./models/tarantula_dragon.glb"
 ];
 
 self.addEventListener("install", (event) => {
@@ -35,7 +57,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => k !== SHELL_CACHE && k !== RUNTIME_CACHE)
+        keys.filter((k) => /^dd-(shell|runtime)-v[0-9]+$/.test(k) && k !== SHELL_CACHE && k !== RUNTIME_CACHE)
             .map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
@@ -59,8 +81,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(SHELL_CACHE).then((c) => c.put("./index.html", copy));
+          if (!res.ok) throw new Error("Navigation failed");
           return res;
         })
         .catch(() => caches.match("./index.html").then((r) => r || caches.match("./")))

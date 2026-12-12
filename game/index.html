@@ -201,10 +201,6 @@
   #missionPop .mp-m { font-size: 14px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #missionPop .mp-r { font-family: var(--f-num); font-size: 18px; color: var(--gold-d); display: flex; align-items: center; gap: 2px; }
   #missionPop .mp-r .ico { color: var(--gold); }
-  #missionCard { position: fixed; left: 50%; top: calc(100px + var(--safe-t)); z-index: 16; pointer-events: none; width: min(320px, 90vw);
-    transform: translate(-50%, -10px); opacity: 0; transition: opacity .3s, transform .35s; background: rgba(12,14,40,.82); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-    border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; }
-  #missionCard.show { opacity: 1; transform: translate(-50%, 0); }
   /* mission rows (menu / in-run card / results) */
   .missions { display: flex; flex-direction: column; gap: 5px; }
   .mis { position: relative; display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 800; color: #e8ecfa; min-height: 34px;
@@ -350,6 +346,7 @@
   @media (min-height: 760px) { .menu-stage { min-height: 240px; } }
   @media (max-height: 640px) { .logo .lw { font-size: 40px; } .logo .lw.l2 { font-size: 48px; } #menuMissions .mis:nth-child(n+3) { display: none; } }
 </style>
+<link rel="stylesheet" href="./arcade.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -393,6 +390,7 @@
   </defs>
 </svg>
 
+<div id="sky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <canvas id="renderCanvas"></canvas>
 <div id="fx"></div>
 <div id="hitfx"></div>
@@ -405,11 +403,13 @@
 <canvas id="confetti"></canvas>
 
 <div id="hud" class="hidden">
+  <div id="danger" hidden>!</div>
   <div class="hud-l">
     <div id="dist" class="outline"><span id="distVal">0</span><small>m</small><div id="bestPct"><i id="bestFill"></i></div></div>
     <div class="pill" id="starBox"><svg class="ico star-ico"><use href="#i-star"/></svg><b id="starCount">0</b></div>
   </div>
   <div class="hud-c">
+    <div id="routeName"></div>
     <div id="stageBar" class="hidden"><svg class="ico" id="sbFrom"><use href="#i-volcano"/></svg><span class="sbt"><i id="sbFill"></i></span><svg class="ico" id="sbTo"><use href="#i-leaf"/></svg></div>
   </div>
   <div class="hud-r">
@@ -422,11 +422,14 @@
     <div id="specialTimer"></div>
   </div>
 </div>
+<div id="stick"><i></i></div>
+<div id="rush" class="hidden"><span id="rushLabel">RUSH</span>
+  <div id="bricks"><i></i><i></i><i></i><i></i><i></i></div>
+</div>
 <div id="combo"></div>
 <div id="toast" class="outline"></div>
 <div id="stageBanner"><div class="band"><div id="sgbN">STAGE 1</div><div id="sgbT" class="outline">マグマだまり</div></div></div>
 <div id="missionPop"></div>
-<div id="missionCard"><div class="card-h"><svg class="ico"><use href="#i-target"/></svg>ミッション</div><div class="missions" id="missionCardList"></div></div>
 <button id="specialBtn" aria-label="ひっさつわざ"><svg class="ico"><use href="#i-bolt"/></svg><span class="sb-label">ひっさつ</span></button>
 
 <div id="loadingScreen" class="overlay">
@@ -441,10 +444,16 @@
       <div class="rank-lv"><small>RANK</small><b id="rankLv">1</b></div>
       <div class="rank-info"><div class="rank-name" id="rankName">たまごドラゴン</div><div class="rank-prog" id="rankProg"><i></i><i></i><i></i></div></div>
     </div>
-    <div class="pill"><svg class="ico star-ico"><use href="#i-star"/></svg><b id="menuStars">0</b></div>
+    <div class="records">
+    <div class="pill" aria-label="じこベスト"><svg class="ico trophy-ico"><use href="#i-trophy"/></svg><b id="menuBest">0 m</b></div>
+    <div class="pill"><svg class="ico star-ico"><use href="#i-star"/></svg><b id="menuStars">0</b></div></div>
   </div>
   <div class="menu-logo">
-    <div class="logo"><svg class="spark"><use href="#i-sparkle"/></svg><span class="lw" data-t="DRAGON"><b>DRAGON</b></span><span class="lw l2" data-t="DASH"><b>DASH</b></span></div>
+    <div class="logo"><svg class="wings" viewBox="0 0 520 88" aria-hidden="true">
+      <g id="fin" stroke="#092957" stroke-width="8" stroke-linejoin="round">
+        <path d="M143 20 6 5l22 24 18 2 19 23 16 1 23 24 44 2" fill="#fff"/>
+        <path d="m46 31 79 9M81 55l53 5" fill="none"/>
+      </g><use href="#fin" transform="translate(520) scale(-1 1)"/></svg><svg class="spark"><use href="#i-sparkle"/></svg><span class="lw" data-t="DRAGON"><b>DRAGON</b></span><span class="lw l2" data-t="DASH"><b>DASH</b></span></div>
   </div>
   <div class="menu-stage">
     <button class="sel-arrow l" id="selPrev" aria-label="まえのキャラ"><svg class="ico"><use href="#i-left"/></svg></button>
@@ -452,23 +461,26 @@
     <div class="nameplate" id="nameplate"><div class="np-name outline" id="npName">ドラゴン</div><div class="np-sub" id="npSub"></div><div class="dots" id="npDots"></div></div>
   </div>
   <div class="menu-bottom">
-    <div class="card">
-      <div class="card-h"><svg class="ico"><use href="#i-target"/></svg>ミッション<span style="margin-left:auto;display:flex;align-items:center;gap:4px"><svg class="ico trophy-ico"><use href="#i-trophy"/></svg><span id="menuBest">0 m</span></span></div>
-      <div class="missions" id="menuMissions"></div>
-    </div>
     <div id="modePicker" class="mode-toggle hidden">
       <button id="modeNormal" class="sel">ノーマル</button>
       <button id="modeVhard" class="vhard">ベリーハード</button>
     </div>
     <button class="btn btn-primary" id="startBtn"><svg class="ico"><use href="#i-play"/></svg><span id="startLabel">スタート</span></button>
+  </div>
+  <div id="quests" class="card">
+    <div class="card-h"><svg class="ico"><use href="#i-target"/></svg>ミッション</div>
+    <div class="missions" id="menuMissions"></div>
+  </div>
+  <div class="tools">
     <div class="icon-row">
+      <button class="ibtn" id="questBtn" aria-expanded="false" aria-controls="quests"><svg class="ico"><use href="#i-target"/></svg><span>ミッション</span></button>
       <button class="ibtn" id="helpBtn"><svg class="ico"><use href="#i-help"/></svg><span>あそびかた</span></button>
       <button class="ibtn" id="photoBtn"><svg class="ico"><use href="#i-camera"/></svg><span>フォト</span></button>
       <button class="ibtn" id="cardBtn"><svg class="ico"><use href="#i-image"/></svg><span>カード</span></button>
       <button class="ibtn" id="shareBtn"><svg class="ico"><use href="#i-share"/></svg><span>シェア</span></button>
       <button class="ibtn" id="soundBtn"><svg class="ico"><use href="#i-sound"/></svg><span>サウンド</span></button>
     </div>
-    <button class="btn btn-install hidden" id="installBtn"><svg class="ico"><use href="#i-download"/></svg>ホーム画面に追加</button>
+    <button class="btn btn-install hidden" id="installBtn" aria-label="ホーム画面に追加" title="ホーム画面に追加"><svg class="ico"><use href="#i-download"/></svg></button>
   </div>
 </div>
 
@@ -494,6 +506,7 @@
       <div class="res-stat"><svg class="ico star-ico"><use href="#i-star"/></svg><div><span>スター</span><b id="finalStars">0</b></div></div>
       <div class="res-stat"><svg class="ico trophy-ico"><use href="#i-trophy"/></svg><div><span>じこベスト</span><b id="bestDist">0 m</b></div></div>
     </div>
+    <div id="runSummary"></div>
     <div id="overMissions" class="card"><div class="card-h"><svg class="ico"><use href="#i-target"/></svg>ミッション</div><div class="missions" id="overMissionList"></div></div>
     <div class="card rank-card" id="rankCard">
       <div class="rank-lv"><small>RANK</small><b id="resRankLv">1</b></div>
@@ -515,6 +528,7 @@
 <div id="pauseScreen" class="overlay hidden">
   <div class="panel">
     <h2>ポーズ</h2>
+    <div class="missions" id="pauseMissions"></div>
     <button class="btn btn-primary" id="resumeBtn"><svg class="ico"><use href="#i-play"/></svg>つづける</button>
     <div class="icon-row">
       <button class="ibtn" id="toMenuBtn"><svg class="ico"><use href="#i-home"/></svg><span>ホーム</span></button>
@@ -528,10 +542,11 @@
     <h2>あそびかた</h2>
     <div class="help-list">
       <div class="help-row"><span class="hi" style="--c:#9fe4ff"><svg class="ico"><use href="#i-swipe"/></svg></span><span class="ht"><b>そうさ</b><br>画面をスワイプすると、その方向にドラゴンが動きます。指をはなすと止まります。PCでは矢印キーかWASDキー。</span></div>
-      <div class="help-row"><span class="hi" style="--c:var(--pink)"><svg class="ico"><use href="#i-heart"/></svg></span><span class="ht"><b>ライフ</b><br>てきに3回ぶつかるとゲームオーバー。ハートをとると1つ回復します。</span></div>
-      <div class="help-row"><span class="hi" style="--c:var(--gold)"><svg class="ico"><use href="#i-star"/></svg></span><span class="ht"><b>スター</b><br>ならんだスターをつぎつぎにとろう。つづけてとるほど音が高くなります。</span></div>
-      <div class="help-row"><span class="hi" style="--c:#ff9df0"><svg class="ico"><use href="#i-ring"/></svg></span><span class="ht"><b>にじのリング</b><br>まん中をくぐるとボーナス。ぜんぶくぐると「パーフェクト」！</span></div>
+      <div class="help-row"><span class="hi" style="--c:var(--pink)"><svg class="ico"><use href="#i-heart"/></svg></span><span class="ht"><b>ライフ</b><br>「！」が出たら、よけよう。てきに3回ぶつかるとゲームオーバー。ハートをとると1つ回復します。</span></div>
+      <div class="help-row"><span class="hi" style="--c:var(--gold)"><svg class="ico"><use href="#i-star"/></svg></span><span class="ht"><b>スター</b><br>ならんだスターをつぎつぎにとろう。10こごとにボーナス！</span></div>
+      <div class="help-row"><span class="hi" style="--c:#ff9df0"><svg class="ico"><use href="#i-ring"/></svg></span><span class="ht"><b>にじのリング</b><br>まん中をくぐるとボーナス。ぜんぶくぐると「パーフェクト」！ みちが分かれたら、スターかリングをえらぼう。</span></div>
       <div class="help-row"><span class="hi" style="--c:#c9f6ff"><svg class="ico"><use href="#i-dash"/></svg></span><span class="ht"><b>ギリギリよけ</b><br>てきのすぐそばをすりぬけるとボーナス。</span></div>
+      <div class="help-row"><span class="hi" style="--c:var(--gold)"><svg class="ico"><use href="#i-star"/></svg></span><span class="ht"><b>ブロックラッシュ</b><br>リングをくぐるか、ギリギリよけでブロックが1つたまります。5つでラッシュ！ 6秒間スターをすいよせ、もらえる数も2ばい。ダブルスターと合わせると4ばい！</span></div>
       <div class="help-row"><span class="hi" style="--c:var(--cyan)"><svg class="ico"><use href="#i-gift"/></svg></span><span class="ht"><b>アイテム</b><br><b>マグネット</b>はスターをすいよせ、<b>シールド</b>はてきを1回ふせぎ、<b>ダブルスター</b>はスターが2ばいになります。</span></div>
       <div class="help-row"><span class="hi" style="--c:#fff3a0"><svg class="ico"><use href="#i-bolt"/></svg></span><span class="ht"><b>ひっさつわざ</b><br>画面下のボタンで10秒間むてき。てきにぶつかるとこなごなに！1回のゲームで3回まで。PCは <kbd>F</kbd> キー。</span></div>
       <div class="help-row"><span class="hi" style="--c:#c3b0ff"><svg class="ico"><use href="#i-target"/></svg></span><span class="ht"><b>ミッションとランク</b><br>ミッションを3つクリアするとランクアップ。あたらしいなかまがもらえることも。</span></div>
@@ -594,6 +609,7 @@ window.addEventListener('unhandledrejection', function (e) {
 <script src="./lib/babylon.js"></script>
 <script src="./lib/babylonjs.loaders.min.js"></script>
 <script src="./lib/qrcode.js"></script>
+<script src="./skyway.js"></script>
 <script>
 // If the 3D library didn't load/parse, say so plainly instead of throwing an
 // opaque "BABYLON is not defined" a few lines down.
@@ -768,11 +784,18 @@ const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
 // `alpha: true` lets the canvas be transparent in Photo Mode so the live camera
 // feed (a <video> behind it) shows through; gameplay keeps clearColor alpha 1.
 const engine = new BABYLON.Engine(canvas, !IS_IOS, { preserveDrawingBuffer: true, stencil: true, antialias: !IS_IOS, alpha: true });
-// Desktop / Android: supersample up to 2× for crispness. iOS: render at native CSS
+// Desktop / Android: supersample for crispness. iOS: render at native CSS
 // resolution (scaling 1) — on a DPR-3 iPhone the old 0.5 level meant a 4×-larger
 // framebuffer through the entire bloom/FXAA/glow post chain, enough to lose the GL
 // context during boot.
-engine.setHardwareScalingLevel(IS_IOS ? 1 : 1 / Math.min(window.devicePixelRatio || 1, 2));
+function sizeEngine() {
+  // Limit post-processing to roughly a 1080p buffer on very large displays.
+  const limit = Math.sqrt(2300000 / Math.max(1,innerWidth*innerHeight));
+  const density = IS_IOS ? 1 : Math.min(devicePixelRatio || 1, 1.75);
+  engine.setHardwareScalingLevel(1 / Math.min(limit,density));
+  engine.resize();
+}
+sizeEngine();
 // Some iOS Safari builds fail outright on the WebGL2 uniform-buffer path —
 // `gl.createBuffer()` returns null and Babylon throws "Unable to create uniform
 // buffer" the moment it builds a light's UBO during scene setup, which is exactly
@@ -790,7 +813,7 @@ function reportBootError(msg) {
 
 // ---------- config ----------
 const LANE_W = 15, LANE_H = 9, Y_CENTER = 7;     // wider play area
-const SPAWN_AHEAD = 120, RECYCLE_BEHIND = 16, NUM_OBSTACLES = 26;
+const SPAWN_AHEAD = 120, NUM_OBSTACLES = 26;
 // iOS can't afford all 7 models' geometry+textures at once (WebGL context loss),
 // but it CAN handle a handful loaded one-at-a-time. Cap the total model count on
 // iOS so enemies are real characters instead of plain boxes, while staying inside
@@ -800,14 +823,14 @@ const BASE_SPEED = 30, MAX_SPEED = BASE_SPEED * 3.4;
 // Very Hard Mode: unlocked once the best score reaches this distance. It starts
 // at 3x speed and ramps up to 6x, and is always played on the subspace-like
 // (宇宙空間 / DEEP SPACE) stage.
-const VHARD_UNLOCK = 10000, VHARD_START_MULT = 3, VHARD_MAX_MULT = 6, VHARD_STAGE = 2;
+const VHARD_UNLOCK = 10000, VHARD_START_MULT = 3, VHARD_MAX_MULT = 6, VHARD_STAGE = 3;
 const HIT_Z = 1.8, HIT_R = 1.9, INVULN_TIME = 1.5;
 // 必殺技(ultimate): collect the rare item → press the button → a time-stop
 // cinematic, then SPECIAL_TIME seconds of invincibility that shatters enemies.
-const SPECIAL_TIME = 10, SPECIAL_CINE = 2.8;
+const SPECIAL_TIME = 10, SPECIAL_CINE = 1.45;
 const DRAGON_YAW = -Math.PI / 2;     // facing (yaw 90° right). flip sign if it faces backwards.
 const ROLL_SIGN = -1, PITCH_SIGN = -1; // banking direction. flip a sign if that axis feels reversed.
-const DRAGON_BRIGHT = 0.42, ENEMY_BRIGHT = 0.42;
+const DRAGON_BRIGHT = 0.55, ENEMY_BRIGHT = 0.48;
 const INTRO_DUR = 3.8;
 
 // Every character can be the player AND (except the dragon) shows up as a
@@ -825,18 +848,20 @@ const CHARACTERS = [
 ];
 
 // ---------- stages ----------
-// distance-driven progression: 0-1000 → 1st, 1000-4000 → 2nd, 4000+ → 3rd
-// 1st: マグマだまり / 2nd: 岩の草原 / 3rd: 宇宙空間 — built from free CC0 PBR
-// textures (ambientCG Lava004) + HDRI/panorama skyboxes (Poly Haven / ESO).
-// `.floor` / `.sky` are filled in by buildStageMaterials()/loadSkies().
-// STAGE_STARTS[i] = distance (m) at which stage i begins.
-const STAGE_STARTS = [0, 1000, 4000];
+// Course order is independent of the original sky / scenery asset indices.
+const STAGE_STARTS = [0, 600, 1800, 4000];
 const STAGES = [
+  { name:'ブロックの空', sub:'SKYWAY', icon:'flag', toast:'#0972cf',
+    floor:null, sky:3, env:0.65,
+    clear:[.12,.53,.9], fog:[.54,.83,1], fogStart:65, fogEnd:235,
+    streak:[.65,.9,1], glow:[1,.9,.6],
+    hemi:[.76,.89,1], hemiInt:1.16, dir:[1,.96,.89], dirInt:1.68,
+    bloom:[1.28,.09], trail:[.25,.67,1], music:'skyway' },
   { name:'マグマだまり', sub:'MAGMA CHAMBER', icon:'volcano', toast:'#ff6a2a',
     floor:null, sky:0, env:0.34,
     clear:[0.05,0.018,0.01], fog:[0.16,0.05,0.03], fogStart:95, fogEnd:330,
     streak:[1.0,0.55,0.25], glow:[1.0,0.55,0.25],
-    hemi:[0.40,0.24,0.19], hemiInt:0.5, dir:[1.0,0.58,0.34], dirInt:1.1,
+    hemi:[0.63,0.53,0.61], hemiInt:0.9, dir:[1.0,0.58,0.34], dirInt:1.1,
     bloom:[0.85, 0.32], trail:[1.0,0.55,0.15], music:'magma' },
   { name:'岩の草原', sub:'ROCKY PLAINS', icon:'leaf', toast:'#2fbf5f',
     floor:null, sky:1, env:1.15,
@@ -848,7 +873,7 @@ const STAGES = [
     floor:null, sky:2, env:0.40,
     clear:[0.0,0.0,0.02], fog:[0.01,0.01,0.04], fogStart:280, fogEnd:900,
     streak:[0.90,0.95,1.0], glow:[0.50,0.50,1.0],
-    hemi:[0.20,0.22,0.40], hemiInt:0.35, dir:[0.60,0.65,1.0], dirInt:0.5,
+    hemi:[0.40,0.52,0.85], hemiInt:0.8, dir:[0.78,0.8,1.0], dirInt:1.2,
     bloom:[0.6, 0.42], trail:[0.75,0.45,1.0], music:'space' },
 ];
 function stageForDistance(d) { let s = 0; for (let i = 0; i < STAGE_STARTS.length; i++) if (d >= STAGE_STARTS[i]) s = i; return Math.min(STAGES.length - 1, s); }
@@ -872,7 +897,8 @@ let dragonModelRoot = null;       // the ACTIVE player model (a clone under drag
 let selectedCharIndex = 0;        // which CHARACTERS entry the player flies as
 let showcaseRoot = null, showcaseItems = [], showcaseBuilt = false;
 const SHOWCASE_CENTER = () => new BABYLON.Vector3(0, Y_CENTER, 5);
-const SHOWCASE_RADIUS = 19, SHOWCASE_LIFT = 2.2;
+// Babylon reserves the high bits outside the default camera mask.
+const SHOWCASE_LAYER = 0x10000000;
 let phase = 'loading';        // loading | intro | menu | playing | over | photo
 let introT = 0;
 // ---- Photo Mode (camera passthrough AR) ----
@@ -892,7 +918,7 @@ let unlockedThisRun = [];          // character indices unlocked during the curr
 let runStartBest = 0, beatBestFired = false;   // best at the start of this run + whether we've celebrated beating it
 let target = { x: 0, y: Y_CENTER };
 const keys = {};
-let pointerDown = false;
+let activePointer = null;
 let anchorX = 0, anchorY = 0;    // where the current swipe began (screen px)
 let dragVX = 0, dragVY = 0;      // swipe-joystick steering velocity (lane units/s)
 const $ = id => document.getElementById(id);
@@ -927,7 +953,8 @@ const Confetti = (() => {
   }
   function burst(n, mode) {
     if (!cv) { cv = $('confetti'); if (!cv) return; ctx = cv.getContext('2d'); size(); addEventListener('resize', size); }
-    if (parts.length > 260) return;
+    if (reducedMotion.matches || parts.length > 100) return;
+    n = Math.ceil(n * .55);
     for (let i = 0; i < n; i++) {
       const p = { w: 6 + Math.random() * 5, h: 10 + Math.random() * 8, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 12,
         flip: Math.random() * 6.3, vf: 5 + Math.random() * 9, sway: Math.random() * 6.3, c: COLS[i % COLS.length], life: 3.5 + Math.random() * 1.5 };
@@ -948,21 +975,43 @@ const Confetti = (() => {
 })();
 
 // ---- refresh: collectibles / power-ups / missions (per-run state) ----
-const LOW_FX = IS_IOS;               // leaner scenery + particles on iOS's tight GPU budget
+const LOW_FX = IS_IOS || (navigator.deviceMemory || 8) <= 4;               // leaner scenery + particles on iOS's tight GPU budget
 const NUM_STARS = 72, NUM_RINGS = 6;
 const MAGNET_TIME = 9, X2_TIME = 10;
 let starPool = [], starSrc = null, ringPool = [], ringSrc = null;
-let runStars = 0, starChain = 0, lastStarT = 0, nextStarAt = 60, nextRingAt = 260, nextPowerAt = 520;
+let earnedStars = 0, runStars = 0, starChain = 0, nextStarAt = 60, nextRingAt = 260, nextPowerAt = 520;
 let magnetT = 0, x2T = 0, shieldOn = false, shieldMesh = null, magnetRing = null;
 let powerItems = {};                 // key → bubble mesh (mag / shd / x2)
+const RUSH_TIME = 6;
+let bricks = 0, rushT = 0;
+function collectBrick() {
+  if (rushT > 0) return;
+  const meter = $('bricks');
+  meter.children[bricks++].classList.add('lit');
+  if (bricks < meter.childElementCount) return;
+  rushT = RUSH_TIME;
+  runStats.rushes++;
+  $('rush').classList.add('active');
+  $('rushLabel').textContent = 'RUSH ×2';
+  Sound.play('power');
+  flashCombo('ブロックラッシュ！ スターをすいよせよう');
+  launchConfetti(28,'cannon');
+}
+function resetRush() {
+  rushT = bricks = 0;
+  $('rush').classList.remove('active');
+  $('rushLabel').textContent = 'RUSH';
+  for (const brick of $('bricks').children) brick.classList.remove('lit');
+}
 let ringSeq = null;                  // { total, passed, missed } for the current ring run
 let runStats = null;                 // counters the missions read
 let trails = [];                     // wing-tip sparkle trails behind the player
 let ambientFx = null;                // per-stage floating embers / pollen / stardust
-let sceneryStage = [[], [], []];     // recycled decoration instances per stage
+let daylight;
+let sceneryStage = STAGES.map(() => []);     // recycled decoration instances per stage
 let glowLayer = null;
 let overShownAt = 0;                 // guards the tap-to-retry right after a crash
-let lastHudKey = '';
+let lastHudKey = '', lastDistance = -1, lastStars = -1;
 
 // ======================================================================
 //  SOUND — everything is synthesized with WebAudio (no audio files), so it
@@ -1021,7 +1070,7 @@ const Sound = (() => {
   const PENTA = [0, 2, 4, 7, 9];
   const sfx = {
     star(chain) {   // climbing pentatonic "pling" — the longer the chain, the higher it goes
-      const k = Math.min(chain, 24), n = 76 + 12 * Math.floor(k / 5) + PENTA[k % 5];
+      const k = Math.min(chain, 14), n = 76 + 12 * Math.floor(k / 5) + PENTA[k % 5];
       tone({ f: hz(n), d: 0.16, type: 'triangle', v: 0.22 });
       tone({ f: hz(n + 12), d: 0.1, type: 'sine', v: 0.1, t: 0.02 });
     },
@@ -1048,6 +1097,8 @@ const Sound = (() => {
   const SONGS = {
     menu:  { bpm: 104, wave: 'triangle', chords: [[60,64,67],[57,60,64],[53,57,60],[55,59,62]], drums: false,
              mel: [72,-1,76,-1,79,-1,76,-1, 74,-1,72,-1,69,-1,-1,-1] },
+    skyway:{ bpm: 120, wave: 'triangle', chords: [[65,69,72],[60,64,67],[62,65,69],[58,62,65]], drums: true,
+             mel: [77,-1,72,74,77,-1,81,-1, 84,-1,81,79,-1,77,79,-1] },
     magma: { bpm: 142, wave: 'square', chords: [[57,60,64],[53,57,60],[60,64,67],[55,59,62]], drums: true,
              mel: [69,-1,72,69,76,-1,74,72, 71,-1,72,-1,74,-1,76,-1] },
     grass: { bpm: 136, wave: 'square', chords: [[60,64,67],[55,59,62],[57,60,64],[53,57,60]], drums: true,
@@ -1126,7 +1177,10 @@ const MISSION_TYPES = {
 function loadProgress() {
   let p = null;
   try { p = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null'); } catch (_) {}
-  if (!p || typeof p !== 'object') p = {};
+  // Give first-time players goals they can discover along the starting trail.
+  if (!p || typeof p !== 'object') p = {missions:[
+    {t:'chain',n:10}, {t:'rings',n:3}, {t:'dist',n:500}
+  ]};
   p.stars = p.stars | 0; p.cleared = p.cleared | 0;
   if (!Array.isArray(p.missions)) p.missions = [];
   p.missions = p.missions.filter(m => m && MISSION_TYPES[m.t] && m.n > 0);
@@ -1139,7 +1193,7 @@ function newMission(p) {
   const have = (p.missions || []).map(m => m.t);
   const types = Object.keys(MISSION_TYPES).filter(t => have.indexOf(t) < 0);
   const t = types[Math.floor(Math.random() * types.length)];
-  const d = MISSION_TYPES[t], lvl = (p.cleared | 0) + Math.floor(Math.random() * 2);
+  const d = MISSION_TYPES[t], lvl = Math.min(9, Math.floor(p.cleared / MISSIONS_PER_RANK)) + Math.floor(Math.random()*2);
   const n = Math.max(1, Math.round((d.base + d.step * lvl) / d.round) * d.round);
   return { t, n, done: false };
 }
@@ -1193,12 +1247,6 @@ function showMissionPop(m) {
   clearTimeout(missionPopT); missionPopT = setTimeout(() => el.classList.remove('show'), 2400);
   Confetti.burst(40, 'top');
 }
-function showMissionCard() {
-  const el = $('missionCard');
-  $('missionCardList').innerHTML = progress.missions.map(m => missionRowHTML(m, false)).join('');
-  el.classList.add('show');
-  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3200);
-}
 // End of a run: bank stars, render the results list, roll in fresh missions
 // for the cleared ones, and hand out the rank-up reward.
 function finishRunProgress() {
@@ -1229,7 +1277,8 @@ function createScene() {
   // orbit camera for the start-screen model showcase (mouse drag to spin around)
   showcaseCam = new BABYLON.ArcRotateCamera("showcam", -Math.PI/2, Math.PI/2.25, 30,
     SHOWCASE_CENTER(), scene);
-  showcaseCam.lowerRadiusLimit = 13; showcaseCam.upperRadiusLimit = 30;
+  showcaseCam.layerMask = SHOWCASE_LAYER;
+  showcaseCam.lowerRadiusLimit = 9; showcaseCam.upperRadiusLimit = 90;
   showcaseCam.lowerBetaLimit = 0.9; showcaseCam.upperBetaLimit = 1.62;
   showcaseCam.wheelPrecision = 18; showcaseCam.panningSensibility = 0; showcaseCam.minZ = 0.1; showcaseCam.maxZ = 2200;
   showcaseCam.fov = 0.9;
@@ -1260,12 +1309,13 @@ function createScene() {
   // Glow only what we opt in (stars, rings, items, trails, gems…) — the models and
   // the lava floor are emissive too and would otherwise bloom into a white wash.
   glowLayer = new BABYLON.GlowLayer("glow", scene, { mainTextureRatio: LOW_FX ? 0.25 : 0.5, blurKernelSize: LOW_FX ? 24 : 48 });
-  glowLayer.intensity = 0.85;
+  glowLayer.intensity = 0.53;
 
   bootStep = 'setupPipeline';
   setupPipeline();
   bootStep = 'buildSky/Tunnel/Warp/Gates';
   buildSky(); buildTunnel(); buildWarp();
+  daylight = buildSkyway();
 
   bootStep = 'loadSkies';
   loadSkies();
@@ -1290,13 +1340,13 @@ function createScene() {
   buildStars(); buildRings(); buildPowerItems(); buildPlayerFX();
   bootStep = 'buildScenery';
   buildScenery(); buildAmbient();
-  applySceneryStage(0);
+  sceneryActive = -1; applySceneryStage(STAGES[0].sky);
   bootStep = 'done';
   return scene;
 }
 
 function setupPipeline() {
-  pipeline = new BABYLON.DefaultRenderingPipeline("rp", true, scene, [camera, showcaseCam]);
+  pipeline = new BABYLON.DefaultRenderingPipeline("rp", true, scene, [camera]);
   pipeline.fxaaEnabled = true;
   pipeline.bloomEnabled = true;
   pipeline.bloomThreshold = 0.85; pipeline.bloomWeight = 0.28; pipeline.bloomKernel = LOW_FX ? 32 : 64; pipeline.bloomScale = 0.5;
@@ -1311,7 +1361,7 @@ function setupPipeline() {
   // punchy, saturated "toy" colour grade — kids' games live on vivid colour
   ip.colorCurvesEnabled = true;
   const cc = new BABYLON.ColorCurves();
-  cc.globalSaturation = 22; cc.highlightsHue = 40; cc.highlightsDensity = 12; cc.highlightsSaturation = 20;
+  cc.globalSaturation = 9; cc.highlightsHue = 40; cc.highlightsDensity = 12; cc.highlightsSaturation = 20;
   cc.shadowsHue = 230; cc.shadowsDensity = 18; cc.shadowsSaturation = 30;
   ip.colorCurves = cc;
   ip.vignetteEnabled = true; ip.vignetteWeight = 0.8; ip.vignetteStretch = 0.4;
@@ -1350,7 +1400,7 @@ function loadSkies() {
   // setStageTint) becomes the background and the scene stays lit by the
   // hemispheric/directional lights. Less scenic, but it boots reliably.
   if (IS_IOS) { if (skybox) skybox.setEnabled(false); return; }
-  const SKY_SIZE = 1024;
+  const SKY_SIZE = 512;
   // 1st マグマだまり: volcanic-cavern panorama (smoky ceiling + glowing molten horizon)
   stageSkies[0] = new BABYLON.EquiRectangularCubeTexture("./assets/sky/magma.jpg", scene, SKY_SIZE);
   // 2nd 岩の草原: partly-cloudy blue sky (Poly Haven "kloofendal_48d_partly_cloudy_puresky", CC0)
@@ -1359,7 +1409,7 @@ function loadSkies() {
   // 3rd 宇宙空間: real all-sky Milky Way panorama (ESO/S.Brunier, CC BY 4.0)
   stageSkies[2] = new BABYLON.EquiRectangularCubeTexture("./assets/sky/space.jpg", scene, SKY_SIZE);
   stageSkies.forEach(t => { t.coordinatesMode = BABYLON.Texture.SKYBOX_MODE; });
-  stageSkies[0].level = 0.42;   // strongly dim the very bright molten panorama — it was washing everything out; obstacles/dragon are emissive-lit so they still read against the darker cavern
+  stageSkies[0].level = 0.67;   // strongly dim the very bright molten panorama — it was washing everything out; obstacles/dragon are emissive-lit so they still read against the darker cavern
 }
 
 // ---- ground PBR materials (real CC0 textures) ----
@@ -1402,9 +1452,8 @@ function buildStageMaterials() {
   grass.ambientTexture = gTex("./assets/ground/grass_ao.jpg", U2, V2, true);
   grass.environmentIntensity = 1.1;
 
-  STAGES[0].floor = lava;
-  STAGES[1].floor = grass;
-  STAGES[2].floor = null;   // 宇宙空間: no ground — fly through the stars
+  STAGES[1].floor = lava;
+  STAGES[2].floor = grass;
 }
 
 function applyStage(i, announce) {
@@ -1416,9 +1465,13 @@ function applyStage(i, announce) {
   tunnelCeils.forEach(c => c.setEnabled(false));
   // swap the live skybox + image-based lighting
   const sky = stageSkies[st.sky];
-  if (sky) { skyMat.reflectionTexture = sky; scene.environmentTexture = sky; }
+  skybox.setEnabled(!!sky);
+  daylight.setEnabled(st.sky === 3);
+  if (sky) skyMat.reflectionTexture = sky;
+  scene.environmentTexture = sky || null;
   stageTgt = st;
-  applySceneryStage(i);
+  $('routeName').textContent = veryHard ? 'VERY HARD' : st.name;
+  applySceneryStage(st.sky);
   if (phase === 'playing' || phase === 'paused') Sound.music(st.music);
   if (announce) {
     showStageBanner(i);
@@ -1505,7 +1558,7 @@ function brighten(meshes, f) {
     if (mat.getClassName && mat.getClassName().indexOf("PBR") >= 0) {
       if (mat.albedoTexture) { mat.emissiveTexture = mat.albedoTexture; mat.emissiveColor = new BABYLON.Color3(f,f,f); }
       else if (mat.albedoColor) mat.emissiveColor = mat.albedoColor.scale(f + 0.2);
-      mat.metallic = 0.05; mat.roughness = 0.9; mat.environmentIntensity = 1.2;
+      mat.metallic = 0.025; mat.roughness = 0.48; mat.environmentIntensity = 1.2;
     } else {
       if (mat.diffuseTexture) { mat.emissiveTexture = mat.diffuseTexture; mat.emissiveColor = new BABYLON.Color3(f,f,f); }
       else if (mat.diffuseColor) mat.emissiveColor = mat.diffuseColor.scale(f + 0.2);
@@ -1622,7 +1675,7 @@ function maybeBeginIntro(force) {
   if (!dragonModelRoot) setPlayerCharacter(selectedCharIndex);   // forced path: ensure a player mesh exists
   document.getElementById('loadingScreen').classList.add('hidden');
   if (quickPlay) { enterMenu(); startGame(); return; }
-  if (location.hash.indexOf('menu') >= 0) { enterMenu(); return; } // skip intro -> showcase
+  if (location.hash !== '#intro' || reducedMotion.matches) { enterMenu(); return; } // skip intro -> showcase
   phase = 'intro'; introT = 0;
   // wall-clock fallback so the menu appears even if frame timing lags
   setTimeout(() => { if (phase === 'intro') enterMenu(); }, INTRO_DUR*1000 + 900);
@@ -1772,8 +1825,8 @@ let starSparkle = null;
 function buildStars() {
   starSrc = makeStarMesh("starSrc");
   const mat = new BABYLON.StandardMaterial("starMat", scene);
-  mat.diffuseColor = new BABYLON.Color3(1.0, 0.8, 0.2);
-  mat.emissiveColor = new BABYLON.Color3(0.85, 0.55, 0.05);
+  mat.diffuseColor = new BABYLON.Color3(1.0, 0.55, 0.02);
+  mat.emissiveColor = new BABYLON.Color3(0.78, 0.4, 0.015);
   mat.specularColor = new BABYLON.Color3(1, 1, 0.85); mat.specularPower = 20;
   mat.backFaceCulling = false;
   starSrc.material = mat; starSrc.isVisible = false; starSrc.isPickable = false;
@@ -1991,7 +2044,7 @@ function popOnPlayer(text, cls) {
 // Credit n stars to this run (double-star power doubles). `label` (optional)
 // floats a callout like "ナイス！ +3" from `pos` (or from the player).
 function addStars(n, pos, label, cls) {
-  const k = x2T > 0 ? 2 : 1;
+  const k = (x2T > 0 ? 2 : 1) * (rushT > 0 ? 2 : 1);
   runStars += n * k;
   if (runStats) runStats.stars = runStars;
   const box = $('starBox'); if (box) { box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); }
@@ -2006,7 +2059,7 @@ function addStars(n, pos, label, cls) {
 function pathBlocked(x, y, z) {
   for (const s of starPool) {
     if (!s.active) continue;
-    const p = s.m.position; if (Math.abs(p.z - z) > 3.2) continue;
+    const p = s.m.position; if (Math.abs(p.z - z) > Math.max(3.5,speed*.045)) continue;
     const dx = p.x - x, dy = p.y - y; if (dx * dx + dy * dy < 7.5) return true;
   }
   for (const r of ringPool) {
@@ -2019,7 +2072,7 @@ function pathBlocked(x, y, z) {
 function clearObstaclesNear(x, y, z, rad) {
   for (const o of obstacles) {
     if (o.metadata.idle) continue;
-    const p = o.position; if (Math.abs(p.z - z) > 3.5) continue;
+    const p = o.position; if (Math.abs(p.z - z) > Math.max(3.5,speed*.045)) continue;
     const dx = p.x - x, dy = p.y - y;
     if (dx * dx + dy * dy < rad * rad) {
       const sx = dx >= 0 ? 1 : -1;
@@ -2038,40 +2091,58 @@ function spawnStarPattern(z0) {
   if (free.length < 6) return;
   const pts = [];
   const x0 = (Math.random() * 2 - 1) * (LANE_W - 4), y0 = Y_CENTER + (Math.random() * 2 - 1) * (LANE_H - 3);
-  const kind = Math.floor(Math.random() * 6), gap = 3.4;
+  const kind = Math.floor(Math.random() * 6), gap = Math.max(4.5,speed*.073);
   if (kind === 0) {            // straight line
     for (let i = 0; i < 8; i++) pts.push([x0, y0, z0 + i * gap]);
   } else if (kind === 1) {     // snake (sideways wave)
-    for (let i = 0; i < 12; i++) pts.push([clampX(x0 + Math.sin(i * 0.55) * 5), y0, z0 + i * gap]);
+    for (let i = 0; i < 12; i++) pts.push([clampX(x0 + Math.sin(i * 0.48) * 3.2), y0, z0 + i * gap]);
   } else if (kind === 2) {     // hop (up & over arc)
     for (let i = 0; i < 10; i++) pts.push([x0, clampY(y0 - 3 + Math.sin(i / 9 * Math.PI) * 7), z0 + i * gap]);
   } else if (kind === 3) {     // spiral corkscrew
-    for (let i = 0; i < 14; i++) { const a = i * 0.6; pts.push([clampX(x0 + Math.cos(a) * 3.2), clampY(y0 + Math.sin(a) * 3.2), z0 + i * gap * 0.8]); }
+    for (let i = 0; i < 14; i++) { const a = i * 0.6; pts.push([clampX(x0 + Math.cos(a) * 2.4), clampY(y0 + Math.sin(a) * 2.4), z0 + i * gap * 0.8]); }
   } else if (kind === 4) {     // diagonal sweep across the lane
-    const x1 = -Math.sign(x0 || 1) * (LANE_W - 4);
+    const x1 = x0 - Math.sign(x0 || 1) * 12;
     for (let i = 0; i < 11; i++) { const u = i / 10; pts.push([x0 + (x1 - x0) * u, y0, z0 + i * gap]); }
   } else {                     // zig-zag
-    for (let i = 0; i < 12; i++) pts.push([clampX(x0 + ((i % 4) < 2 ? -3 : 3)), clampY(y0 + (i % 2 ? 1.2 : -1.2)), z0 + i * gap]);
+    for (let i = 0; i < 12; i++) pts.push([clampX(x0 + Math.sin(i*Math.PI/4)*2), clampY(y0 + Math.cos(i*Math.PI/4)), z0 + i * gap]);
   }
-  pts.slice(0, free.length).forEach((q, i) => {
-    const s = free[i]; s.active = true; s.m.setEnabled(true);
-    s.m.position.set(q[0], q[1], q[2]); s.m.rotation.set(0, 0, 0); s.m.scaling.setAll(0.95);
-    clearObstaclesNear(q[0], q[1], q[2], 2.8);
-  });
+  pts.slice(0,free.length).forEach((q,i)=>placeStar(free[i],...q));
 }
-function spawnRingRun(z0) {
-  const n = 4 + Math.floor(Math.random() * 2);
-  let x = (Math.random() * 2 - 1) * (LANE_W - 5), y = Y_CENTER + (Math.random() * 2 - 1) * (LANE_H - 4);
-  ringSeq = { total: n, passed: 0, seen: 0 };
-  for (let i = 0; i < n && i < ringPool.length; i++) {
+function placeStar(star,x,y,z) {
+  star.active = true;
+  star.m.setEnabled(true);
+  star.m.position.set(x,y,z);
+  star.m.rotation.set(0,0,0);
+  star.m.scaling.setAll(.95);
+  clearObstaclesNear(x,y,z,3.4);
+}
+function placeGates(points,z,gap) {
+  ringSeq = { total:points.length, passed:0, seen:0 };
+  points.forEach(([x,y],i)=>{
     const r = ringPool[i];
     r.active = true; r.done = false; r.pop = 0; r.idx = i;
     r.m.setEnabled(true); r.m.scaling.setAll(1);
-    r.m.position.set(x, y, z0 + i * 26);
-    clearObstaclesNear(x, y, z0 + i * 26, 4.8);
-    x = Math.max(-LANE_W + 4, Math.min(LANE_W - 4, x + (Math.random() * 2 - 1) * 5));
-    y = Math.max(Y_CENTER - LANE_H + 3, Math.min(Y_CENTER + LANE_H - 3, y + (Math.random() * 2 - 1) * 3.5));
-  }
+    r.m.position.set(x,Y_CENTER+y,z+i*gap);
+    clearObstaclesNear(x,Y_CENTER+y,z+i*gap,4.8);
+  });
+}
+
+// A straight line for a long chain, or a slalom for a full rush.
+// Keep the decision readable for at least one second, even at 6x.
+function spawnFork() {
+  const free = starPool.filter(s=>!s.active);
+  if (free.length < 20) return;
+  const sign = side();
+  const gap = Math.max(26,speed*.32);
+  const z = distance + Math.max(SPAWN_AHEAD,speed*1.05);
+  const route = [[4,0],[7,2],[5,0],[3,-2],[5,0]];
+  placeGates(route.map(([x,y])=>[sign*x,y]),z,gap);
+  for (let i=0;i<20;i++) placeStar(free[i],-sign*5,Y_CENTER,z+i*(gap*4/19));
+  // Reserve the stretch so a random pattern cannot cover either lane.
+  const end = z + gap*4;
+  nextStarAt = end - SPAWN_AHEAD + speed*.48;
+  nextRingAt = end + Math.max(175,speed*2.5) + Math.random()*115;
+  flashCombo(sign>0 ? '← スター　リング →' : '← リング　スター →');
 }
 function spawnPowerItem() {
   const keys = Object.keys(POWER_DEFS).filter(k =>
@@ -2099,16 +2170,28 @@ function pickupPower(b) {
 function updateCollectibles(dt, tms, dragZ) {
   const px = dragonRoot.position.x, py = dragonRoot.position.y;
   // spawners
-  if (distance >= nextStarAt) { spawnStarPattern(dragZ + SPAWN_AHEAD); nextStarAt = distance + 55 + Math.random() * 55; }
-  if (distance >= nextRingAt && !ringPool.some(r => r.active)) { spawnRingRun(dragZ + SPAWN_AHEAD); nextRingAt = distance + 380 + Math.random() * 320; }
+  if (distance >= nextRingAt && !ringPool.some(r=>r.active)) spawnFork();
+  if (distance >= nextStarAt) {
+    const interval = Math.max(66,speed*.98);
+    if (distance+interval < nextRingAt) spawnStarPattern(dragZ+SPAWN_AHEAD);
+    nextStarAt = distance + interval + Math.random()*28;
+  }
   if (distance >= nextPowerAt) { spawnPowerItem(); nextPowerAt = distance + 480 + Math.random() * 380; }
 
   // stars
-  const mag = magnetT > 0, MR = 13;
+  if (rushT > 0) {
+    rushT -= dt;
+    if (rushT <= 0) resetRush();
+    else {
+      const left = Math.ceil(5*rushT/RUSH_TIME);
+      if (left < 5) $('bricks').children[left].classList.remove('lit');
+    }
+  }
+  const mag = magnetT > 0 || rushT > 0, MR = 13;
   for (const s of starPool) {
     if (!s.active) continue;
     const p = s.m.position;
-    s.m.rotation.y += dt * 3.2;
+    s.m.rotation.y = Math.sin(tms*.004+s.ph)*.65;
     const dz = p.z - dragZ;
     if (dz < -4) { s.active = false; s.m.setEnabled(false); starChain = 0; continue; }
     if (mag && dz < 34 && dz > -2) {
@@ -2129,7 +2212,8 @@ function updateCollectibles(dt, tms, dragZ) {
     }
   }
 
-  // rings
+  // Animate the rainbow along the circumference, keeping the gate head-on.
+  ringSrc.material.emissiveTexture.uOffset = (tms*.0002)%1;
   for (const r of ringPool) {
     if (!r.active) continue;
     const p = r.m.position;
@@ -2138,8 +2222,6 @@ function updateCollectibles(dt, tms, dragZ) {
       if (r.pop <= 0) { r.active = false; r.m.setEnabled(false); }
       continue;
     }
-    r.m.rotation.z = Math.sin(tms * 0.002 + r.idx) * 0.3;
-    r.m.rotation.y = tms * 0.0012;   // slow twirl so the rainbow shimmers
     const dz = p.z - dragZ;
     if (!r.done && dz < 0) {
       r.done = true; ringSeq && ringSeq.seen++;
@@ -2149,10 +2231,12 @@ function updateCollectibles(dt, tms, dragZ) {
         if (runStats) runStats.rings++;
         if (ringSeq) ringSeq.passed++;
         addStars(3, new BABYLON.Vector3(p.x, p.y + 1.5, p.z + 2), ['ナイス！', 'グレート！', 'スーパー！', 'ワンダフル！', 'ミラクル！'][Math.min(4, r.idx)], 'ring');
+        collectBrick();
         Sound.play('ring', r.idx);
         shake = Math.max(shake, 0.12);
         if (ringSeq && ringSeq.seen === ringSeq.total && ringSeq.passed === ringSeq.total) {
-          setTimeout(() => { if (phase === 'playing') { addStars(10, null, 'パーフェクト！', 'big'); Sound.play('perfect'); launchConfetti(40, 'cannon'); } }, 250);
+          addStars(10, null, 'パーフェクト！', 'big');
+          Sound.play('perfect'); launchConfetti(40, 'cannon');
         }
       }
     }
@@ -2241,7 +2325,7 @@ function addProp(stage, src, count, spanZ, place, anim) {
   for (let i = 0; i < count; i++) {
     const inst = src.createInstance(src.name + "_" + i);
     inst.isPickable = false; inst.setEnabled(false);
-    const it = { m: inst, span: spanZ, place, anim, ph: Math.random() * 6.28 };
+    const it = { m: inst, span: spanZ, slot:i, count, place, anim, ph: Math.random() * 6.28 };
     place(inst, -30 + (i / count) * spanZ + Math.random() * (spanZ / count));
     sceneryStage[stage].push(it);
   }
@@ -2407,7 +2491,14 @@ function applySceneryStage(i) {
   const z = dragonRoot ? dragonRoot.position.z : 0;
   sceneryStage.forEach((arr, k) => arr.forEach(it => {
     const on = k === i;
-    if (on) it.place(it.m, z - 20 + Math.random() * it.span);   // reshuffle around the player
+    if (on) {
+      const {m,span,slot:n,count} = it;
+      const gap = span/count;
+      const name = m.sourceMesh.name;
+      const offset = name === 'arch' ? 36 : name === 'buoy' ? 0 :
+        (name === 'grove' ? .5 : 0)*gap + rnd(-.18,.18)*gap;
+      it.place(m,z + n*gap + offset);
+    }
     it.m.setEnabled(on);
   }));
   configureAmbient(i);
@@ -2445,7 +2536,7 @@ function configureAmbient(i) {
     ps.minSize = 0.12; ps.maxSize = 0.45; ps.minLifeTime = 1.4; ps.maxLifeTime = 3.2; ps.emitRate = 180 * R;
     ps.direction1 = new BABYLON.Vector3(-0.4, 1.4, -0.2); ps.direction2 = new BABYLON.Vector3(0.4, 3.2, 0.2);
     ps.minEmitPower = 1; ps.maxEmitPower = 3; ps.gravity = new BABYLON.Vector3(0, 1.5, 0);
-  } else if (i === 1) { // pollen / sparkles
+  } else if (i === 1 || i === 3) { // pollen / sparkles
     ps.color1 = new BABYLON.Color4(1.0, 1.0, 0.75, 0.9); ps.color2 = new BABYLON.Color4(0.75, 1.0, 0.8, 0.8); ps.colorDead = new BABYLON.Color4(1, 1, 1, 0);
     ps.minSize = 0.1; ps.maxSize = 0.32; ps.minLifeTime = 2.0; ps.maxLifeTime = 4.0; ps.emitRate = 110 * R;
     ps.direction1 = new BABYLON.Vector3(-0.8, -0.2, -0.5); ps.direction2 = new BABYLON.Vector3(0.8, 0.6, 0.5);
@@ -2495,7 +2586,8 @@ function placeObstacle(m, baseZ) {
     m.position.z = baseZ + Math.random()*22;
     if (!pathBlocked(m.position.x, m.position.y, m.position.z)) break;
   }
-  m.rotation.set(Math.random()*3, Math.random()*3, Math.random()*3);
+  // Let the original builds fly upright. Tumbling made their silhouettes hard to read.
+  m.rotation.set(0,Math.random()*.5-.25,0);
   if (m.metadata) { m.metadata.scored = false; m.metadata.minR = 99; }
 }
 // Kid-friendly difficulty ramp: start with a sparse sky and fill it in as you
@@ -2542,31 +2634,14 @@ function shatterObstacle(m) {
   specialShatter.manualEmitCount = (specialShatter.manualEmitCount || 0) + 90;
 }
 
-// ---------- start-screen character select (one hero on a pedestal) ----------
+// ---------- start-screen character select (one build at a time) ----------
 // Every loaded character gets a pivot at the showcase centre; only the one being
 // viewed is enabled. Locked characters are shown as a dark silhouette with a rim
 // glow, so players can see there is someone to discover without spoiling who.
-let pedestal = null, silhouetteMat = null, viewCharIndex = 0;
+let silhouetteMat = null, viewCharIndex = 0;
 const SHOWCASE_BASE = 1.9;
-function buildPedestal() {
-  if (pedestal) return;
-  const C = SHOWCASE_CENTER();
-  const root = new BABYLON.TransformNode("pedestal", scene);
-  const base = BABYLON.MeshBuilder.CreateCylinder("pedBase", { height: 1.0, diameterTop: 8.4, diameterBottom: 9.4, tessellation: 64 }, scene);
-  const bm = new BABYLON.StandardMaterial("pedBaseM", scene);
-  bm.diffuseColor = new BABYLON.Color3(0.16, 0.19, 0.42); bm.specularColor = new BABYLON.Color3(0.2, 0.2, 0.3); bm.emissiveColor = new BABYLON.Color3(0.05, 0.06, 0.16);
-  base.material = bm; base.parent = root; base.isPickable = false;
-  const top = BABYLON.MeshBuilder.CreateCylinder("pedTop", { height: 0.14, diameter: 7.6, tessellation: 64 }, scene);
-  const tm = new BABYLON.StandardMaterial("pedTopM", scene);
-  tm.diffuseColor = new BABYLON.Color3(0.2, 0.24, 0.52); tm.specularColor = new BABYLON.Color3(0.15, 0.15, 0.2); tm.emissiveColor = new BABYLON.Color3(0.05, 0.06, 0.18);
-  top.material = tm; top.parent = root; top.position.y = 0.55; top.isPickable = false;
-  const rim = BABYLON.MeshBuilder.CreateTorus("pedRim", { diameter: 8.5, thickness: 0.16, tessellation: 64 }, scene);
-  const rm = new BABYLON.StandardMaterial("pedRimM", scene);
-  rm.emissiveColor = new BABYLON.Color3(1.0, 0.78, 0.25); rm.disableLighting = true;
-  rim.material = rm; rim.parent = root; rim.position.y = 0.5; rim.isPickable = false; glowInclude(rim);
-  root.position.set(C.x, C.y - 3.2, C.z);
-  pedestal = { root, topY: C.y - 3.2 + 0.62 };
-  root.setEnabled(false);
+function buildSilhouette() {
+  if (silhouetteMat) return;
   silhouetteMat = new BABYLON.StandardMaterial("silhouetteM", scene);
   silhouetteMat.diffuseColor = new BABYLON.Color3(0, 0, 0); silhouetteMat.specularColor = new BABYLON.Color3(0, 0, 0);
   silhouetteMat.emissiveColor = new BABYLON.Color3(0.02, 0.03, 0.08);
@@ -2589,7 +2664,7 @@ function rebuildShowcase() {
 function buildShowcase() {
   if (showcaseBuilt) return;
   showcaseBuilt = true;
-  buildPedestal();
+  buildSilhouette();
   showcaseRoot = new BABYLON.TransformNode("showcaseRoot", scene);
   const C = SHOWCASE_CENTER();
   selectableChars().forEach(ci => {
@@ -2602,12 +2677,11 @@ function buildShowcase() {
     clone.setEnabled(true); clone.parent = pivot;
     clone.position.set(0, 0, 0);
     clone.rotation = new BABYLON.Vector3(0, ci === 0 ? DRAGON_YAW : 0, 0);
-    if (locked) clone.getChildMeshes(false).forEach(m => { m.material = silhouetteMat; });
-    // stand the model on the pedestal: drop it so its lowest point meets the top
-    pivot.computeWorldMatrix(true);
-    const bb = pivot.getHierarchyBoundingVectors(true);
-    pivot.position.y += (pedestal.topY + 0.05) - bb.min.y;
-    pivot.metadata = { baseY: pivot.position.y };
+    clone.getChildMeshes(false).forEach(m => {
+      m.layerMask = SHOWCASE_LAYER;
+      if (locked) m.material = silhouetteMat;
+    });
+    pivot.metadata = { baseY: C.y };
     pivot.setEnabled(false);
     showcaseItems.push({ pivot, charIndex: ci, locked, pop: 0 });
   });
@@ -2618,20 +2692,26 @@ function showViewChar(ci, dir) {
   for (const it of showcaseItems) {
     const on = it.charIndex === ci;
     it.pivot.setEnabled(on);
-    if (on) { it.pop = 0.001; it.pivot.rotation.y = (dir || 0) * -0.9; }
+    if (on) {
+      it.pop = 0.001;
+      it.yaw = ci === 0 ? 0 : Math.PI;
+      it.pivot.rotation.y = it.yaw - dir * .65;
+    }
   }
   renderNameplate();
+  frameShowcase();
 }
 function renderNameplate() {
   const list = selectableChars(), c = CHARACTERS[viewCharIndex];
   const locked = !isCharUnlocked(c.id);
   $('nameplate').classList.toggle('locked', locked);
   $('npName').textContent = locked ? '？？？' : c.name;
-  $('npSub').innerHTML = locked ? ico('lock') + '光るアイテムで かいほう' : (list.filter(i => isCharUnlocked(CHARACTERS[i].id)).length + ' / ' + CHARACTERS.length + ' なかま');
+  $('npSub').innerHTML = locked ? ico('lock') + '光るアイテムで かいほう' : ('なかま　' + getUnlockedIds().length + ' / ' + CHARACTERS.length);
   $('npDots').innerHTML = list.map(i => '<i class="' + (i === viewCharIndex ? 'on' : (isCharUnlocked(CHARACTERS[i].id) ? '' : 'lk')) + '"></i>').join('');
   const sb = $('startBtn');
   sb.disabled = locked;
   $('startLabel').textContent = locked ? 'ロックちゅう' : 'スタート';
+  setIco(sb, locked ? 'lock' : 'play');
   const multi = list.length > 1;
   $('selPrev').classList.toggle('hidden', !multi); $('selNext').classList.toggle('hidden', !multi);
 }
@@ -2646,7 +2726,10 @@ function stepCharacter(dir) {
 function updateShowcase(dt) {
   for (const it of showcaseItems) {
     if (!it.pivot.isEnabled()) continue;
-    it.pivot.rotation.y += dt * 0.55;
+    const now = performance.now() * .001;
+    const sway = reducedMotion.matches ? 0 : Math.sin(now * .85);
+    it.pivot.rotation.y += (it.yaw + sway*.14 - it.pivot.rotation.y) * (1 - Math.exp(-dt*7));
+    it.pivot.rotation.z = sway*.055;
     if (it.pop > 0) {   // springy pop-in when switching characters
       it.pop = Math.min(1, it.pop + dt * 3.2);
       const u = it.pop, e = 1 + Math.sin(u * Math.PI) * 0.18 * (1 - u);
@@ -2654,7 +2737,7 @@ function updateShowcase(dt) {
       it.pivot.scaling.setAll(k);
       if (it.pop >= 1) { it.pop = 0; it.pivot.scaling.setAll(SHOWCASE_BASE); }
     }
-    it.pivot.position.y = it.pivot.metadata.baseY + Math.sin(performance.now() * 0.0016) * 0.12;
+    it.pivot.position.y = it.pivot.metadata.baseY + (reducedMotion.matches ? 0 : Math.sin(now * 2) * .14);
   }
 }
 
@@ -2667,37 +2750,77 @@ function resetWorldZ() {
   streaks.forEach(st => resetStreak(st, Math.random() * SPAWN_AHEAD));
   const k = sceneryActive; sceneryActive = -1; applySceneryStage(k < 0 ? 0 : k);
 }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+// Centre the actual mesh between the wordmark and the name, even after rotation
+// or when unlocking Very Hard adds another row to the controls.
+function frameShowcase() {
+  if (phase !== 'menu' || $('startScreen').classList.contains('hidden')) return;
+  const box = document.querySelector('.menu-stage').getBoundingClientRect();
+  const h = Math.max(90, box.height - $('nameplate').offsetHeight);
+  const w = Math.max(170, box.width - 76);
+  const height = canvas.clientHeight;
+  const units = viewCharIndex === 0 ? 6.35 : 6.8;
+  const scale = Math.min(h / units, w / 7.8);
+  showcaseCam.radius = height / (2 * scale * Math.tan(showcaseCam.fov/2));
+  showcaseCam.targetScreenOffset.set(0, (height/2 - box.top - h/2) / scale);
+  $('startScreen').style.setProperty('--axis', h/2 + 'px');
+}
+new ResizeObserver(frameShowcase).observe(document.querySelector('.menu-stage'));
+
+function lightShowcase() {
+  hemiLight.diffuse.set(1,1,1); hemiLight.intensity = 1.65;
+  dirLight.diffuse.set(1,.97,.92); dirLight.intensity = 2.3;
+  fillLight.intensity = 1.6;
+  dragonGlow.intensity = 0;
+}
 function enterMenu() {
   phase = 'menu';
   resetWorldZ();
   setTrailsVisible(false);
   clearCollectibles();
+  $('stageBanner').classList.remove('show');
+  $('missionPop').classList.remove('show');
+  $('combo').style.opacity = 0;
+  $('toast').style.opacity = 0;
   rebuildShowcase();
   if (showcaseRoot) showcaseRoot.setEnabled(true);
-  if (pedestal) pedestal.root.setEnabled(true);
-  // a clean stage for the hero: no enemies drifting around the pedestal
+  glowLayer.isEnabled = false;
+  setSceneryVisible(false);
+  scene.clearColor.set(0,0,0,0);
+  scene.environmentTexture = null;
+  lightShowcase();
+  document.body.classList.add('hangar');
+  // Keep enemies out of the menu.
   obstacles.forEach(o => o.setEnabled(false));
   dragonRoot.setEnabled(false);
   dragonBank.rotation.set(0,0,0);
   if (fireTrail) fireTrail.emitRate = 0;   // no stray plume at the showcase center
+  daylight.setEnabled(false);
   scene.activeCamera = showcaseCam;
-  showcaseCam.alpha = -Math.PI/2 - 0.35; showcaseCam.beta = Math.PI/2.3; showcaseCam.radius = SHOWCASE_RADIUS;
-  showcaseCam.setTarget(SHOWCASE_CENTER().add(new BABYLON.Vector3(0, -0.8, 0)));
+  showcaseCam.setTarget(SHOWCASE_CENTER());
+  showcaseCam.alpha = 2.18; showcaseCam.beta = 1.03;
   showcaseCam.attachControl(canvas, true);
-  // lift the hero into the open space between the logo and the bottom card
-  if (showcaseCam.targetScreenOffset) showcaseCam.targetScreenOffset.set(0, SHOWCASE_LIFT);
+  showcaseCam.inputs.removeByType('ArcRotateCameraKeyboardMoveInput');
   renderBest();
   renderModePicker();
   renderMenuProgress();
   renderSoundButtons();
   showViewChar(selectedCharIndex, 0);
   $('startScreen').classList.remove('hidden');
+  frameShowcase();
   Sound.music('menu');
 }
 
 function leaveMenu() {
+  toggleQuests(false);
+  document.body.classList.remove('hangar');
+  glowLayer.isEnabled = true;
+  daylight.setEnabled(stageTgt.sky === 3);
+  fillLight.intensity = .4;
+  scene.clearColor.a = 1;
+  scene.environmentTexture = stageSkies[stageTgt.sky] || null;
+  setSceneryVisible(true);
   if (showcaseRoot) showcaseRoot.setEnabled(false);
-  if (pedestal) pedestal.root.setEnabled(false);
   if (showcaseCam) showcaseCam.detachControl();
   dragonRoot.setEnabled(true);
   scene.activeCamera = camera;
@@ -2750,8 +2873,10 @@ function renderPhotoPicker() {
 
 // Start (or restart) the camera stream into the #camFeed video. Falls back to a
 // dark backdrop with a friendly note if the camera is unavailable / denied.
+let cameraRequest = 0;
 async function startCameraFeed() {
   stopCameraFeed();
+  const request = cameraRequest;
   const v = $('camFeed');
   const mirror = photoFacing === 'user';
   v.classList.toggle('mirror', mirror);
@@ -2760,20 +2885,24 @@ async function startCameraFeed() {
     v.classList.add('show'); return;
   }
   try {
-    photoStream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: photoFacing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
       audio: false
     });
+    if (request !== cameraRequest) { stream.getTracks().forEach(t=>t.stop()); return; }
+    photoStream = stream;
     v.srcObject = photoStream;
     v.classList.add('show');
     await v.play().catch(() => {});
   } catch (e) {
+    if (request !== cameraRequest) return;
     console.warn('camera error', e);
     notify('カメラをひらけませんでした（カメラの許可が必要です）');
     v.classList.add('show');   // shows the dark backdrop; model still poseable
   }
 }
 function stopCameraFeed() {
+  cameraRequest++;
   if (photoStream) { photoStream.getTracks().forEach(t => t.stop()); photoStream = null; }
   const v = $('camFeed'); if (v) { v.srcObject = null; }
 }
@@ -2784,7 +2913,6 @@ function enterPhotoMode() {
   // leave the menu showcase
   if (showcaseCam) showcaseCam.detachControl();
   if (showcaseRoot) showcaseRoot.setEnabled(false);
-  if (pedestal) pedestal.root.setEnabled(false);
   dragonRoot.setEnabled(false);
   $('startScreen').classList.add('hidden');
 
@@ -2810,7 +2938,7 @@ function enterPhotoMode() {
     photoCam.useNaturalPinchZoom = true;
   }
   buildPhotoModel(selectedCharIndex);
-  photoCam.alpha = -Math.PI/2; photoCam.beta = Math.PI/2.1; photoCam.radius = 7;
+  photoCam.alpha = selectedCharIndex === 0 ? 2.18 : -1.95; photoCam.beta = 1.07; photoCam.radius = Math.max(7,5*innerHeight/innerWidth);
   photoCam.setTarget(BABYLON.Vector3.Zero());
   scene.activeCamera = photoCam;
   photoCam.attachControl(canvas, true);
@@ -2927,25 +3055,42 @@ function resetGame() {
   $('specialTimer').classList.remove('show');
   runStartBest = getBest(); beatBestFired = false;   // remember the bar to beat + reset the celebration latch
   target = { x: 0, y: Y_CENTER };
-  pointerDown = false; dragVX = dragVY = 0;
+  endPointer();
   dragonRoot.position.set(0, Y_CENTER, 0);
   dragonBank.rotation.set(0,0,0);
   // collectibles / power-ups / mission counters for the new run
   clearCollectibles();
-  runStars = 0; starChain = 0; lastStarT = 0;
-  nextStarAt = 25; nextRingAt = 220 + Math.random() * 120; nextPowerAt = 380 + Math.random() * 200;
-  runStats = { dist: 0, stars: 0, chain: 0, rings: 0, near: 0, power: 0, smash: 0, heal: 0, rankUp: false };
+  runStars = 0; starChain = 0; resetRush();
+  nextStarAt = veryHard ? 0 : 90; nextRingAt = 265 + Math.random() * 60; nextPowerAt = 380 + Math.random() * 200;
+  runStats = { dist: 0, stars: 0, chain: 0, rings: 0, near: 0, power: 0, smash: 0, heal: 0, rushes: 0, rankUp: false };
   if (progress) progress.missions.forEach(m => { delete m.justDone; });
   lastHudKey = '';
+  danger = null;
   const nAct = activeObstacleCount();
   obstacles.forEach((m, i) => {
     setObstacleIdle(m, i >= nAct);
-    placeObstacle(m, 40 + (i / NUM_OBSTACLES) * SPAWN_AHEAD);
+    placeObstacle(m, (veryHard ? 50 : 78) + (i / nAct) * SPAWN_AHEAD);
   });
+  if (!veryHard) {
+    // A playable runway. The first five stars lead straight to the gates.
+    placeGates([[0,0],[2,0],[4,1],[2,2],[0,1]],56,26);
+    for (let i=0; i<19; i++) {
+      const z = 16 + i*8;
+      const u = Math.max(0,(z-56)/26), a = Math.floor(u);
+      const pos = BABYLON.Vector3.Lerp(ringPool[a].m.position,ringPool[Math.min(4,a+1)].m.position,u-a);
+      placeStar(starPool[i],pos.x,pos.y,z);
+      clearObstaclesNear(pos.x,pos.y,z,4);
+    }
+  }
   heals.forEach(h => { h.metadata.active = false; h.setEnabled(false); });
-  // Very Hard always runs on the subspace-like stage; normal restarts at the 1st.
+  // Very Hard stays in space. A normal run starts above the islands.
+  // Reposition scenery on retry, even if we died in the first stage.
+  currentStageIndex = sceneryActive = -1;
   applyStage(veryHard ? VHARD_STAGE : 0, false); setStageTint(1);
+  tunnelTiles.forEach((m,i) => m.position.z = Math.floor(i/2)*230);
+  streaks.forEach(m=>resetStreak(m,Math.random()*SPAWN_AHEAD));
   camera.position.set(0, Y_CENTER + 3, -12);
+  camera.setTarget(new BABYLON.Vector3(0,Y_CENTER,18));
   resetTrails();
   updateHud();
 }
@@ -2953,6 +3098,7 @@ function startGame() {
   leaveMenu();
   resetGame();
   $('startScreen').classList.add('hidden'); $('overScreen').classList.add('hidden');
+  $('rush').classList.remove('hidden');
   $('hud').classList.remove('hidden'); $('fx').style.opacity = 1;
   $('stageBar').classList.toggle('hidden', veryHard);
   phase = 'playing';
@@ -2961,11 +3107,12 @@ function startGame() {
   setTrailsVisible(true);
   if (veryHard) flashCombo('ベリーハード：3ばいそくから スタート！');
   showStageBanner(currentStageIndex);
-  setTimeout(() => { if (phase === 'playing') showMissionCard(); }, 2500);
+  if (runStartBest === 0) flashCombo(matchMedia('(pointer: coarse)').matches ? 'スワイプで スターをあつめよう！' : '矢印キーか ドラッグで スターをあつめよう！');
 }
 function gameOver() {
+  $('rush').classList.add('hidden'); endPointer();
   phase = 'over'; $('hud').classList.add('hidden'); $('fx').style.opacity = 0;
-  $('stageBar').classList.add('hidden'); $('missionCard').classList.remove('show');
+  $('stageBar').classList.add('hidden');
   Sound.music(null); Sound.play('over');
   setTrailsVisible(false);
   // clear any active ultimate so its VFX/button don't bleed into the game-over view
@@ -2980,7 +3127,10 @@ function gameOver() {
   if (isNew) { saveBest(d); setTimeout(() => { if (phase === 'over') { launchConfetti(90, 'cannon'); Sound.play('best'); } }, 1900); }
   $('newRecord').classList.toggle('hidden', !isNew);
   $('bestDist').textContent = getBest().toLocaleString() + ' m';
-  const starsEarned = runStars;
+  earnedStars = runStars + progress.missions.filter(m=>m.justDone).length*20;
+  $('runSummary').innerHTML = [
+    ['れんぞく',runStats.chain],['リング',runStats.rings],['ギリギリ',runStats.near],['ラッシュ',runStats.rushes]
+  ].map(([label,n])=>'<span>'+label+'<b>'+n+'</b></span>').join('');
   // missions + rank
   const fin = finishRunProgress();
   $('overMissionList').innerHTML = fin.rows || '';
@@ -3019,8 +3169,9 @@ function gameOver() {
   setTimeout(() => {
     if (phase !== 'over') return;
     $('overScreen').classList.remove('hidden');
+    $('overScreen').firstElementChild.scrollTop = 0;
     countUp($('finalDist'), d, 900);
-    countUp($('finalStars'), starsEarned, 700, 250);
+    countUp($('finalStars'), earnedStars, 700, 250);
     requestAnimationFrame(() => { $('resRankBar').style.width = rankPct + '%'; });
   }, 900);
 }
@@ -3040,8 +3191,10 @@ function countUp(el, to, ms, delay) {
 function pauseGame() {
   if (phase !== 'playing') return;
   phase = 'paused';
+  for (const k of Object.keys(keys)) delete keys[k];
   endPointer();                       // drop any in-progress swipe so the dragon holds still
   $('specialBtn').classList.remove('show');   // hidden while paused; restored on resume
+  $('pauseMissions').innerHTML = progress.missions.map(m=>missionRowHTML(m,true)).join('');
   $('pauseScreen').classList.remove('hidden');
   setTrailsVisible(false);
   Sound.suspend();
@@ -3057,25 +3210,37 @@ function resumeGame() {
 }
 function quitToMenu() {
   $('pauseScreen').classList.add('hidden');
+  $('rush').classList.add('hidden');
   $('hud').classList.add('hidden');
   $('fx').style.opacity = 0;
-  if (specialActive > 0) endInvincibility();
+  if (specialActive > 0 || cineT > 0) endInvincibility();
   hasSpecial = false; cineT = 0; $('cinefx').classList.remove('on'); $('specialBtn').classList.remove('show');
-  $('stageBar').classList.add('hidden'); $('missionCard').classList.remove('show');
+  $('stageBar').classList.add('hidden');
   Sound.resume();
-  // bank what was earned so quitting mid-run never loses stars / cleared missions
-  if (runStats) { progress.stars += runStars; runStats = null;
-    progress.missions.forEach((m, i) => { if (m.done) { const nm = newMission(progress); nm.fresh = true; progress.missions[i] = nm; } });
-    saveProgress(); }
+  // Award earned missions even when returning home from pause.
+  if (finishRunProgress().rankUp) {
+    const idx = unlockRandomCharacter();
+    if (idx >= 0) notify(CHARACTERS[idx].name + ' が なかまになった！');
+  }
   clearCollectibles();
   setTrailsVisible(false);
   enterMenu();
 }
+// Project the nearest threat after the camera matrix has updated.
+let danger = null;
+function showDanger() {
+  const marker = $('danger');
+  marker.hidden = !danger || cineT > 0 || phase !== 'playing';
+  if (marker.hidden) return;
+  const p = BABYLON.Vector3.Project(danger, BABYLON.Matrix.Identity(), scene.getTransformMatrix(),
+    camera.viewport.toGlobal(innerWidth,innerHeight));
+  marker.style.left = p.x+'px';
+  marker.style.top = (p.y - innerHeight*1.5/(danger.z-camera.position.z))+'px';
+}
 function updateHud() {
   const dI = Math.floor(distance);
-  $('distVal').textContent = dI.toLocaleString();
-  $('starCount').textContent = runStars.toLocaleString();
-  const mult = speed / BASE_SPEED;
+  if (lastDistance !== dI) { $('distVal').textContent = dI.toLocaleString(); lastDistance = dI; }
+  if (lastStars !== runStars) { $('starCount').textContent = runStars.toLocaleString(); lastStars = runStars; }
   // everything below only changes occasionally — skip the DOM work unless it did
   const key = lives + '|' + Math.ceil(magnetT * 4) + '|' + Math.ceil(x2T * 4) + '|' + shieldOn + '|' + Math.ceil(specialActive * 4) + '|' + Math.floor(dI / 10);
   if (key === lastHudKey) return;
@@ -3094,7 +3259,7 @@ function updateHud() {
   // power-up chips: icon + a ring that drains as the timer runs out
   const chip = (c, icon, p, label) => '<span class="pw" style="--c:' + c + ';--p:' + p + '">' + ico(icon) + (label ? '<em>' + label + '</em>' : '') + '</span>';
   let pw = '';
-  if (specialActive > 0) pw += chip('#c9b6ff', 'bolt', specialActive / SPECIAL_TIME * 100);
+  if (specialActive > 0) pw += chip('#c9b6ff', 'bolt', specialActive / SPECIAL_TIME * 100, Math.ceil(specialActive));
   if (shieldOn) pw += chip('#7fe4ff', 'shield', 100);
   if (magnetT > 0) pw += chip('#ff7a8a', 'magnet', magnetT / MAGNET_TIME * 100);
   if (x2T > 0) pw += chip('#ffcb2e', 'double', x2T / X2_TIME * 100, '×2');
@@ -3208,6 +3373,7 @@ function fireSpecial() {
   if (!hasSpecial || phase !== 'playing' || cineT > 0 || specialActive > 0) return;
   hasSpecial = false;
   $('specialBtn').classList.remove('show');
+  if (reducedMotion.matches) { beginInvincibility(); return; }
   cineT = SPECIAL_CINE;
   $('cinefx').classList.add('on');
   Sound.play('special');
@@ -3242,7 +3408,7 @@ function endInvincibility() {
 // ---------- main loop ----------
 function update(dt) {
   const tms = performance.now();
-  setStageTint(Math.min(1, dt * 1.5));   // smoothly blend scene/light tint toward the active stage
+  if (phase !== 'menu' && phase !== 'photo') setStageTint(Math.min(1, dt * 1.5));   // smoothly blend scene/light tint toward the active stage
   // outside of a run, let any hit / pickup colour-fringing settle back to calm
   if (phase !== 'playing' && pipeline) pipeline.chromaticAberration.aberrationAmount += (0 - pipeline.chromaticAberration.aberrationAmount) * Math.min(1, dt * 3);
   if (phase === 'loading') {
@@ -3257,14 +3423,13 @@ function update(dt) {
   }
   if (phase === 'intro') return updateIntro(dt, tms);
   if (phase === 'menu') {
-    // arc camera is mouse-controlled; just keep the showcase models turning
     updateShowcase(dt);
-    animateAmbient(dt, tms, BASE_SPEED*0.4);
     return;
   }
   // Photo Mode: the ArcRotateCamera is fully gesture-controlled and the model is
   // held still for stable framing — nothing to drive each frame.
   if (phase === 'photo') return;
+  if (phase === 'paused') return;
   if (phase !== 'playing') { animateAmbient(dt, tms, BASE_SPEED*0.5); spinHeals(dt); return; } // 'over' holds the view
 
   // 必殺技 activation cinematic: time freezes (distance/obstacles don't advance),
@@ -3282,7 +3447,7 @@ function update(dt) {
   applyStage(veryHard ? VHARD_STAGE : stageForDistance(distance), true);
   const dragZ = distance, boost = speed / BASE_SPEED;
 
-  const mv = 22;
+  const mv = 23;
   if (keys['arrowleft'] || keys['a']) target.x -= mv*dt;
   if (keys['arrowright']|| keys['d']) target.x += mv*dt;
   if (keys['arrowup']   || keys['w']) target.y += mv*dt;
@@ -3294,29 +3459,36 @@ function update(dt) {
   target.y = Math.max(Y_CENTER-LANE_H, Math.min(Y_CENTER+LANE_H, target.y));
 
   const px = dragonRoot.position.x, py = dragonRoot.position.y;
-  dragonRoot.position.x += (target.x - px) * Math.min(1, dt*12);
-  dragonRoot.position.y += (target.y - py) * Math.min(1, dt*12);
+  const follow = 1 - Math.exp(-dt*16);
+  dragonRoot.position.x += (target.x - px) * follow;
+  dragonRoot.position.y += (target.y - py) * follow;
   dragonRoot.position.z = dragZ;
-  const vx = dragonRoot.position.x - px, vy = dragonRoot.position.y - py;
-
-  // banking on world-aligned node: roll about Z (left/right), pitch about X (up/down)
-  dragonBank.rotation.z += ((ROLL_SIGN * vx * 11) - dragonBank.rotation.z) * Math.min(1, dt*9);
-  dragonBank.rotation.x += ((PITCH_SIGN * vy * 9) - dragonBank.rotation.x) * Math.min(1, dt*9);
+  // Bank from velocity, not per-frame displacement. Keep the horizon readable.
+  const vx = (dragonRoot.position.x-px)/Math.max(.001,dt);
+  const vy = (dragonRoot.position.y-py)/Math.max(.001,dt);
+  const bank = 1-Math.exp(-dt*10);
+  const steer = v => Math.max(-1, Math.min(1,v/mv));
+  dragonBank.rotation.z += (ROLL_SIGN * steer(vx)*.6 - dragonBank.rotation.z)*bank;
+  dragonBank.rotation.x += (PITCH_SIGN * steer(vy)*.31 - dragonBank.rotation.x)*bank;
   dragonFacing.position.y = Math.sin(tms*0.012) * 0.14;
   dragonGlow.position.copyFrom(dragonRoot.position);
   if (fireTrail) fireTrail.emitRate = 120 + boost*140;
   updateTrails(dt, speed);
 
   // camera follow + roll + shake + speed fov
-  camRoll += ((-vx*1.2) - camRoll) * Math.min(1, dt*5);
+  camRoll += (-steer(vx)*.15 - camRoll) * (1-Math.exp(-dt*6));
+  if (reducedMotion.matches) camRoll = shake = 0;
+  const narrow = innerWidth < innerHeight;
+  const tracking = narrow ? .94 : .75;
+  const damp = 1-Math.exp(-dt*(narrow ? 16 : 10));
   const sx = shake?(Math.random()*2-1)*shake:0, sy = shake?(Math.random()*2-1)*shake:0;
-  camera.position.x += (dragonRoot.position.x*0.6 + sx - camera.position.x) * Math.min(1, dt*7);
-  camera.position.y += (dragonRoot.position.y + 3.0 + sy - camera.position.y) * Math.min(1, dt*7);
+  camera.position.x += (dragonRoot.position.x*tracking + sx - camera.position.x) * damp;
+  camera.position.y += (dragonRoot.position.y + 4.3 + sy - camera.position.y) * damp;
   camera.position.z = dragZ - 12 - boost*0.7;
-  camera.setTarget(new BABYLON.Vector3(dragonRoot.position.x*0.4, dragonRoot.position.y, dragZ + 18));
+  camera.setTarget(new BABYLON.Vector3(dragonRoot.position.x*(tracking-.07), dragonRoot.position.y + 1.5, dragZ + 18));
   camera.rotation.z = camRoll * 0.45;
   camera.fov = 1.15 + Math.min(0.3, (boost-1)*0.15);
-  shake *= 0.85; if (shake < 0.01) shake = 0;
+  shake *= Math.pow(.85,dt*60); if (shake < 0.01) shake = 0;
   if (pipeline) pipeline.chromaticAberration.aberrationAmount += (Math.max(0, boost - 1.5) * 1.2 - pipeline.chromaticAberration.aberrationAmount) * Math.min(1, dt*4);
 
   if (specialActive > 0) {
@@ -3339,6 +3511,8 @@ function update(dt) {
   if (comboTimer > 0) { comboTimer -= dt; if (comboTimer <= 0) dodgeCombo = 0; }
 
   // obstacles — the active count ramps up with distance (see activeObstacleCount)
+  danger = null;
+  const invulnerable = specialActive > 0 || invuln > 0 || shieldOn;
   const nAct = activeObstacleCount();
   for (let oi = 0; oi < obstacles.length; oi++) {
     const m = obstacles[oi];
@@ -3346,9 +3520,13 @@ function update(dt) {
       if (oi < nAct) { setObstacleIdle(m, false); placeObstacle(m, dragZ + SPAWN_AHEAD); }
       continue;
     }
-    m.rotation.y += m.metadata.spin; m.rotation.x += m.metadata.spin*0.5;
-    if (m.position.z < dragZ - RECYCLE_BEHIND) placeObstacle(m, dragZ + SPAWN_AHEAD);
+    m.rotation.y += m.metadata.spin*dt*10; m.rotation.z = .13*Math.sin(tms*.003+oi);
+
     const dz = m.position.z - dragZ;
+    if (!invulnerable && dz > 1 && dz < speed*.8 && (!danger || m.position.z < danger.z)) {
+      const dx = m.position.x - dragonRoot.position.x, dy = m.position.y - dragonRoot.position.y;
+      if (dx*dx+dy*dy < HIT_R*HIT_R) danger = m.position;
+    }
     if (Math.abs(dz) < HIT_Z) {
       const dx = m.position.x - dragonRoot.position.x, dy = m.position.y - dragonRoot.position.y;
       const r2 = dx*dx + dy*dy;
@@ -3366,9 +3544,9 @@ function update(dt) {
           Sound.play('smash');
           placeObstacle(m, dragZ + SPAWN_AHEAD); continue;
         }
-      } else if (invuln <= 0 && r2 < HIT_R*HIT_R) { hit(); placeObstacle(m, dragZ + SPAWN_AHEAD); continue; }
+      } else if (invuln <= 0 && r2 < HIT_R*HIT_R) { hit(); if (phase === 'over') return; placeObstacle(m, dragZ + SPAWN_AHEAD); continue; }
     }
-    if (!m.metadata.scored && dz < -0.5 && dz > -3.0) {
+    if (!m.metadata.scored && dz <= -HIT_Z) {
       m.metadata.scored = true;
       // ギリギリよけ: slipped right past an enemy without touching it
       const NR = HIT_R + 1.7;
@@ -3376,10 +3554,13 @@ function update(dt) {
         dodgeCombo++; comboTimer = 3.0;
         if (runStats) runStats.near++;
         addStars(2, null, dodgeCombo > 1 ? 'ギリギリ ×' + dodgeCombo : 'ギリギリ！', 'near');
+        collectBrick();
         Sound.play('near');
         if (pipeline) pipeline.chromaticAberration.aberrationAmount = 4;
       }
     }
+    // Recycle before the enemy can pass between camera and player.
+    if (dz < -3.5) placeObstacle(m,dragZ+SPAWN_AHEAD);
   }
 
   updateCollectibles(dt, tms, dragZ);
@@ -3444,7 +3625,6 @@ function update(dt) {
 
 
   animateAmbient(dt, tms, speed);
-  updateHud();
 }
 
 // The 必殺技 activation cinematic: time is frozen, so distance and obstacles hold
@@ -3453,15 +3633,15 @@ function updateCinematic(dt, tms) {
   cineT -= dt;
   const prog = 1 - Math.max(0, cineT) / SPECIAL_CINE;   // 0 → 1
   const c = dragonRoot.position;
-  // camera spirals around the model (just over one full revolution, easing inward)
-  const ang = -Math.PI/2 + prog * Math.PI * 2.3;
+  // One orbit, returning behind the build.
+  const ang = -Math.PI/2 + prog * Math.PI * 2;
   const rad = 12 - prog * 4;
   camera.position.set(c.x + Math.cos(ang)*rad, c.y + 1.5 + Math.sin(prog*Math.PI)*3.5, c.z + Math.sin(ang)*rad);
   camera.setTarget(new BABYLON.Vector3(c.x, c.y + 0.4, c.z));
   camera.rotation.z = 0; camera.fov = 1.0;
-  // the model spins up as it gathers power, then snaps back to forward facing
+  // The build stays upright while the camera orbits.
   dragonFacing.setEnabled(true);
-  dragonBank.rotation.set(0, prog * Math.PI * 4, 0);
+  dragonBank.rotation.set(0,0,0);
   dragonFacing.position.y = Math.sin(tms*0.012) * 0.14;
   // aura + glow swell with the charge
   dragonGlow.position.copyFrom(c);
@@ -3530,7 +3710,7 @@ function animateAmbient(dt, tms, spd) {
   for (const t of tunnelTiles) if (t.position.z + 115 < dragZ) t.position.z += 230;
   updateScenery(dt, tms, dragZ);
   // molten floor "breathes" so the lava looks alive
-  if (STAGES[0].floor) STAGES[0].floor.emissiveIntensity = 0.42 + Math.sin(tms * 0.0021) * 0.12 + Math.sin(tms * 0.0053) * 0.05;
+  if (STAGES[1].floor) STAGES[1].floor.emissiveIntensity = 0.42 + Math.sin(tms * 0.0021) * 0.12 + Math.sin(tms * 0.0053) * 0.05;
   for (const s of streaks) {
     s.position.z -= spd * dt * 1.6;
     s.scaling.z = 1.5 + boost*3.5 * (0.6 + 0.4*Math.sin(tms*0.01 + (s.basePhase||0)*6));
@@ -3601,7 +3781,7 @@ function unlockRandomCharacter() {
 }
 
 // Commit a (unlocked) character as the one the player flies. The menu's
-// pedestal already shows it; this swaps the in-game model and remembers it.
+// carousel already shows it; this swaps the in-game model and remembers it.
 function selectCharacter(i) {
   if (!charTemplates[i]) return;   // model not loaded yet
   if (!isCharUnlocked(CHARACTERS[i].id)) return;   // still locked
@@ -3636,7 +3816,21 @@ function selectMode(vh) {
 
 // ---------- input ----------
 addEventListener('keydown', e => {
-  const k = e.key.toLowerCase(); keys[k] = true;
+  const k = e.key.toLowerCase();
+  if (e.repeat) {
+    if ([' ','enter','arrowleft','arrowright','arrowup','arrowdown'].includes(k)) e.preventDefault();
+    return;
+  }
+  if (!$('helpScreen').classList.contains('hidden') || !$('installScreen').classList.contains('hidden')) {
+    if (k === 'escape') {
+      closeHelp();
+      $('installScreen').classList.add('hidden');
+    }
+    return;
+  }
+  if (k === 'escape' && $('quests').classList.contains('open')) { toggleQuests(false); return; }
+  if ((k === 'enter' || k === ' ') && e.target.matches('button:focus-visible')) return;
+  if (phase === 'playing') keys[k] = true;
   if (phase === 'photo') {
     if (k === 'escape') exitPhotoMode();
     return;   // photo mode owns input; don't start a run from here
@@ -3649,6 +3843,7 @@ addEventListener('keydown', e => {
   if ((k === 'f' || k === 'shift') && phase === 'playing' && hasSpecial) { e.preventDefault(); fireSpecial(); }
   if (phase === 'menu' && (k === 'arrowleft' || k === 'arrowright')) stepCharacter(k === 'arrowleft' ? -1 : 1);
   if ((k === ' ' || k === 'enter')) {
+    e.preventDefault();
     if (phase === 'intro') { introT = INTRO_DUR; }
     else if ((phase === 'menu' && !$('startBtn').disabled) || (phase === 'over' && performance.now() - overShownAt > 1000)) {
       startGame();
@@ -3662,42 +3857,44 @@ addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 // swipe = virtual joystick: the finger's offset from where you first touched
 // sets a continuous direction & speed. The dragon keeps moving that way until
 // you bring your finger back toward the start (戻す) or lift it (離す).
-const DRAG_MAX_SPEED   = 26;     // lane units / second at full stick deflection
-const DRAG_FULL_OFFSET = 0.18;   // screen fraction of offset that = full speed
-const DRAG_DEADZONE    = 0.015;  // ignore tiny jitter near the anchor
-function axisVel(off) {
-  let m = Math.abs(off) - DRAG_DEADZONE;
-  if (m <= 0) return 0;
-  m = Math.min(1, m / (DRAG_FULL_OFFSET - DRAG_DEADZONE));
-  return Math.sign(off) * m * DRAG_MAX_SPEED;
-}
-function updateDragVel(curX, curY) {
-  const r = canvas.getBoundingClientRect();
-  dragVX =  axisVel((curX - anchorX) / r.width);
-  dragVY = -axisVel((curY - anchorY) / r.height);   // screen-down → world-down
+const STICK_RADIUS = 48;
+function updateDragVel(x,y) {
+  const dx=x-anchorX, dy=y-anchorY;
+  const length=Math.hypot(dx,dy);
+  const ratio=Math.min(1,STICK_RADIUS/(length||1));
+  // Move the origin with long swipes so reversing direction feels immediate.
+  anchorX=x-dx*ratio; anchorY=y-dy*ratio;
+  const speed=26*Math.max(0,Math.min(1,(length-4)/(STICK_RADIUS-4)));
+  dragVX=dx/(length||1)*speed;
+  dragVY=-dy/(length||1)*speed;
+  const stick=$('stick');
+  stick.style.left=anchorX+'px'; stick.style.top=anchorY+'px';
+  stick.firstElementChild.style.transform='translate('+dx*ratio+'px,'+dy*ratio+'px)';
 }
 canvas.addEventListener('pointerdown', e => {
-  if (phase === 'photo') return;   // let the ArcRotateCamera own the gesture in photo mode
-  pointerDown = true; anchorX = e.clientX; anchorY = e.clientY;
-  dragVX = dragVY = 0;
-  if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
+  if (phase !== 'playing' || activePointer !== null || e.button !== 0) return;
+  activePointer=e.pointerId;
+  anchorX=e.clientX; anchorY=e.clientY;
+  updateDragVel(anchorX,anchorY);
+  $('stick').classList.add('show');
+  canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
-  if (!pointerDown || phase !== 'playing') return;
-  updateDragVel(e.clientX, e.clientY);
+  if (e.pointerId === activePointer) updateDragVel(e.clientX,e.clientY);
 });
-const endPointer = () => { pointerDown = false; dragVX = dragVY = 0; };
-addEventListener('pointerup', endPointer);
-addEventListener('pointercancel', endPointer);
+function endPointer(e) {
+  if (e && e.pointerId !== activePointer) return;
+  activePointer = null; dragVX = dragVY = 0;
+  $('stick').classList.remove('show');
+}
+for (const ev of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(ev,endPointer);
+addEventListener('blur', () => {
+  if (phase === 'playing') pauseGame();
+});
 // block long-press context menu / iOS callout so dragging feels native
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-// tap-to-start on the game-over screen (buttons still work too). The menu does NOT
-// start on a stray tap — the panel is full of controls (character / mode pickers),
-// so a deliberate press of the スタート button is required there to avoid mis-starts.
-const tapStart = e => { e.preventDefault(); startGame(); };
-// ignore taps for a moment after the crash so frantic steering doesn't skip the results
-$('overScreen').addEventListener('pointerup', e => { if (phase === 'over' && performance.now() - overShownAt > 1600) tapStart(e); });
+// Only a deliberate retry can dismiss the results (the panel scrolls).
 $('startBtn').onclick = startGame; $('retryBtn').onclick = startGame;
 // pause controls (stopPropagation so the tap doesn't fall through to the canvas swipe)
 $('pauseBtn').addEventListener('pointerup', e => e.stopPropagation());
@@ -3710,7 +3907,7 @@ $('specialBtn').addEventListener('pointerup', e => e.stopPropagation());
 $('specialBtn').onclick = e => { e.stopPropagation(); fireSpecial(); };
 
 // ---------- share + greeting card ----------
-const SHARE_URL = 'https://ron0401.github.io/DragonDash/game/';
+const SHARE_URL = 'https://schan-lab.github.io/DragonDash/game/';
 const SHARE_TITLE = 'DRAGON DASH';
 const SHARE_TEXT = 'DRAGON DASH — ドラゴンで空をかけぬけよう！いっしょに じこベストを きそおう！';
 
@@ -3759,48 +3956,40 @@ function loadImage(src) {
     img.src = src;
   });
 }
-// Grab the live 3D characters from the render canvas (preserveDrawingBuffer:true
-// keeps the last frame readable). On the menu this is the whole roster ring.
-// Hide the skybox + fog and render over a dark backdrop for the shot so the
-// characters stay readable instead of washing out against the bright magma sky.
-// A clean "hero shot" of the selected character on its pedestal over a
-// transparent background, whatever screen we're on (menu or results). The whole
-// world is hidden for the one frame and restored right after.
-function captureCharImage() {
-  const saved = { sky: skybox && skybox.isEnabled(), clear: scene.clearColor.clone(), fog: scene.fogMode, cam: scene.activeCamera,
-    off: showcaseCam.targetScreenOffset ? showcaseCam.targetScreenOffset.clone() : null, r: showcaseCam.radius, a: showcaseCam.alpha, b: showcaseCam.beta,
-    t: showcaseCam.target.clone(), fire: fireTrail ? fireTrail.emitRate : 0, nodes: [] };
-  const hide = n => { if (n) { saved.nodes.push([n, n.isEnabled()]); n.setEnabled(false); } };
+// Use the showcase camera mask to isolate the real model on the card.
+function captureCharImage(aspect) {
+  const saved = {
+    cam:scene.activeCamera, clear:scene.clearColor, glow:glowLayer.isEnabled,
+    lights:[hemiLight,dirLight,fillLight,dragonGlow].map(l=>[l,l.intensity,l.diffuse.clone()]),
+    offset:showcaseCam.targetScreenOffset.clone(), radius:showcaseCam.radius,
+    alpha:showcaseCam.alpha, beta:showcaseCam.beta, enabled:showcaseRoot.isEnabled(),
+    items:showcaseItems.map(it=>[it.pivot,it.pivot.isEnabled(false)])
+  };
   try {
-    if (!showcaseBuilt) buildShowcase();
-    [].concat(tunnelTiles, obstacles, heals, streaks, [dragonRoot, unlockItem, specialItem],
-      starPool.map(x => x.m), ringPool.map(x => x.m), Object.keys(powerItems).map(k => powerItems[k])).forEach(hide);
-    if (skybox) skybox.setEnabled(false);
-    setSceneryVisible(false);
-    if (fireTrail) { fireTrail.emitRate = 0; fireTrail.reset(); }
-    saved.nodes.push([showcaseRoot, showcaseRoot.isEnabled()], [pedestal.root, pedestal.root.isEnabled()]);
-    showcaseRoot.setEnabled(true); pedestal.root.setEnabled(true);
-    for (const it of showcaseItems) { saved.nodes.push([it.pivot, it.pivot.isEnabled()]); it.pivot.setEnabled(it.charIndex === selectedCharIndex); }
-    if (showcaseCam.targetScreenOffset) showcaseCam.targetScreenOffset.set(0, 0);
-    showcaseCam.setTarget(SHOWCASE_CENTER().add(new BABYLON.Vector3(0, -1.9, 0)));
-    showcaseCam.alpha = -Math.PI / 2 - 0.4; showcaseCam.beta = Math.PI / 2.35; showcaseCam.radius = 29;
+    lightShowcase();
+    showcaseRoot.setEnabled(true);
+    for (const it of showcaseItems) it.pivot.setEnabled(it.charIndex === selectedCharIndex);
+    showcaseCam.targetScreenOffset.set(0,0);
+    showcaseCam.alpha = 2.18; showcaseCam.beta = 1.03;
+    showcaseCam.radius = 10 * Math.max(1,aspect*canvas.clientHeight/canvas.clientWidth);
     scene.activeCamera = showcaseCam;
-    scene.fogMode = BABYLON.Scene.FOGMODE_NONE;
-    scene.clearColor = new BABYLON.Color4(0, 0, 0, 0);   // transparent: the card draws its own backdrop
+    scene.clearColor = new BABYLON.Color4(0,0,0,0);
+    glowLayer.isEnabled = false;
     scene.render();
     return canvas.toDataURL('image/png');
-  }
-  catch (e) { console.warn('capture failed', e); return null; }
-  finally {
-    for (let i = saved.nodes.length - 1; i >= 0; i--) saved.nodes[i][0].setEnabled(saved.nodes[i][1]);
-    if (skybox) skybox.setEnabled(saved.sky);
-    scene.clearColor = saved.clear; scene.fogMode = saved.fog;
-    if (saved.off) showcaseCam.targetScreenOffset.copyFrom(saved.off);
-    showcaseCam.setTarget(saved.t); showcaseCam.alpha = saved.a; showcaseCam.beta = saved.b; showcaseCam.radius = saved.r;
+  } catch (e) {
+    console.warn('capture failed', e); return null;
+  } finally {
+    for (const [pivot,on] of saved.items) pivot.setEnabled(on);
+    for (const [light,intensity,color] of saved.lights) {
+      light.intensity = intensity; light.diffuse.copyFrom(color);
+    }
+    showcaseRoot.setEnabled(saved.enabled);
+    scene.clearColor = saved.clear; glowLayer.isEnabled = saved.glow;
+    showcaseCam.targetScreenOffset.copyFrom(saved.offset);
+    showcaseCam.alpha = saved.alpha; showcaseCam.beta = saved.beta; showcaseCam.radius = saved.radius;
     scene.activeCamera = saved.cam;
-    if (fireTrail) fireTrail.emitRate = saved.fire;
-    setSceneryVisible(true);
-    scene.render();   // restore the live view
+    scene.render();
   }
 }
 
@@ -3816,7 +4005,7 @@ function drawStar(ctx, cx, cy, size, fill, edge) {
 // The sticker-style wordmark, matching the CSS logo.
 function drawLogo(ctx, cx, y, size) {
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
-  [['DRAGON', size, y, ['#fff7c2', '#ffd23a', '#ff8a1f', '#ff5a2a']], ['DASH', size * 1.2, y + size * 0.98, ['#eafcff', '#7fe4ff', '#3b8dff', '#5b4bff']]].forEach(([t, sz, yy, cols]) => {
+  [['DRAGON', size, y, ['#ffffff', '#ffffff', '#dff9ff', '#81d7ff']], ['DASH', size * 1.2, y + size * 0.98, ['#fff5a6', '#ffdb18', '#ffb400', '#ff7114']]].forEach(([t, sz, yy, cols]) => {
     ctx.font = sz + 'px "DD Display", sans-serif';
     ctx.lineWidth = sz * 0.2; ctx.strokeStyle = '#140d2e'; ctx.fillStyle = '#140d2e';
     ctx.fillText(t, cx, yy + sz * 0.1); ctx.strokeText(t, cx, yy + sz * 0.1);
@@ -3847,7 +4036,9 @@ async function drawCharFrame(ctx, fx, fy, fw, fh) {
   roundRectPath(ctx, fx, fy, fw, fh, 40);
   ctx.fillStyle = 'rgba(8,10,34,0.55)'; ctx.fill();
   ctx.clip();
-  let charImg = await loadImage(captureCharImage());
+  const sky = await loadImage('./assets/sky/workshop.svg');
+  if (sky) ctx.drawImage(sky,fx,fy,fw,fh);
+  let charImg = await loadImage(captureCharImage(fw/fh));
   if (!charImg || !charImg.width) charImg = await loadImage('./icons/icon-512.png');
   if (charImg && charImg.width) {
     // the hero is centred in the (portrait) capture: crop the middle to the frame's shape
@@ -3977,7 +4168,7 @@ async function buildScoreImage(opts) {
   // stars + best
   const y = isNew ? 1010 : 960;
   ctx.font = '52px "DD Display", sans-serif';
-  const sTxt = runStars.toLocaleString(), bTxt = 'BEST ' + best.toLocaleString() + ' m';
+  const sTxt = earnedStars.toLocaleString(), bTxt = 'BEST ' + best.toLocaleString() + ' m';
   const sw = ctx.measureText(sTxt).width + 60, bw = ctx.measureText(bTxt).width, gap = 70;
   let x0 = W / 2 - (sw + gap + bw) / 2;
   drawStar(ctx, x0 + 22, y - 18, 48, '#ffcb2e', '#c97a00');
@@ -4034,14 +4225,23 @@ function bindAction(id, fn) {
 function renderSoundButtons() {
   ['soundBtn', 'pauseSoundBtn'].forEach(id => {
     const b = $(id); if (!b) return;
-    b.innerHTML = ico(Sound.muted ? 'mute' : 'sound') + '<span>' + (Sound.muted ? 'サウンド OFF' : 'サウンド') + '</span>';
+    b.innerHTML = ico(Sound.muted ? 'mute' : 'sound') + '<span>' + (Sound.muted ? '音なし' : 'サウンド') + '</span>';
     b.classList.toggle('off', Sound.muted);
+    b.setAttribute('aria-pressed', String(!Sound.muted));
   });
 }
 function toggleSound() {
   Sound.toggle(); renderSoundButtons();
   if (!Sound.muted) { Sound.play('click'); if (phase === 'menu') { Sound.music(null); Sound.music('menu'); } }
 }
+function toggleQuests(open) {
+  $('quests').classList.toggle('open', open);
+  $('questBtn').setAttribute('aria-expanded', String(open));
+}
+bindAction('questBtn', () => toggleQuests(!$('quests').classList.contains('open')));
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#quests, #questBtn')) toggleQuests(false);
+});
 bindAction('soundBtn', toggleSound);
 bindAction('pauseSoundBtn', toggleSound);
 bindAction('homeBtn', () => { if (phase === 'over') { $('overScreen').classList.add('hidden'); enterMenu(); } });
@@ -4108,13 +4308,23 @@ setTimeout(() => {
     reportBootError('モデルの読み込みが始まりません。\n通信状況やサーバー設定をご確認ください。');
   }
 }, 8000);
+// At 180 m/s, steps longer than 20 ms can skip an entire 3.6 m hit zone.
+function advance(dt) {
+  const steps = phase === 'playing' ? Math.max(1,Math.ceil(dt*60)) : 1;
+  for (let i=0; i<steps; i++) update(dt/steps);
+  if (phase === 'playing') updateHud();
+}
 let last = performance.now();
 engine.runRenderLoop(() => {
-  const now = performance.now(); const dt = Math.min(0.05, (now - last)/1000); last = now;
+  const now = performance.now(); const dt = Math.min(0.1, (now - last)/1000); last = now;
   // A throw here (e.g. a frame that lands mid GL-context-loss on iOS) must not be
   // allowed to tear down the loop — that would leave the player stuck. Skip the bad
   // frame and keep going; Babylon restores the context on its own.
-  try { update(dt); scene.render(); } catch (e) { console.warn('render frame skipped', e); }
+  try {
+    advance(dt);
+    if (phase !== 'loading' && phase !== 'paused') scene.render();
+    if (phase === 'playing') showDanger();
+  } catch (e) { console.warn('render frame skipped', e); }
 });
 // iOS can drop the WebGL context under memory pressure. Let the browser try to
 // restore it (preventDefault) and re-sync sizing when it comes back, instead of
@@ -4122,9 +4332,8 @@ engine.runRenderLoop(() => {
 engine.onContextLostObservable.add(() => console.warn('WebGL context lost'));
 engine.onContextRestoredObservable.add(() => { console.warn('WebGL context restored'); engine.resize(); });
 canvas.addEventListener('webglcontextlost', e => e.preventDefault(), false);
-addEventListener('resize', () => engine.resize());
-addEventListener('orientationchange', () => setTimeout(() => engine.resize(), 250));
-if (window.visualViewport) window.visualViewport.addEventListener('resize', () => engine.resize());
+addEventListener('resize', sizeEngine);
+addEventListener('orientationchange', () => setTimeout(sizeEngine,250));
 </script>
 </body>
 </html>

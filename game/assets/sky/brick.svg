@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 100">
+  <defs>
+    <g id="stud">
+      <path d="M-13-8v10a13 6 0 0 0 26 0V-8" fill="#e78700"/>
+      <ellipse cy="-8" rx="13" ry="6" fill="#fff088"/>
+    </g>
+  </defs>
+  <path d="M2 36 57 11 142 40 89 68z" fill="#ffda2c"/>
+  <path d="M2 36 89 65v33L2 68z" fill="#ffac00"/>
+  <path d="M89 65 142 40v32L89 98z" fill="#e67905"/>
+  <path d="M3 36 89 65l52-25" stroke="#fff181" stroke-width="3" fill="none"/>
+  <use href="#stud" x="57" y="24"/><use href="#stud" x="85" y="34"/><use href="#stud" x="113" y="43"/>
+  <use href="#stud" x="32" y="36"/><use href="#stud" x="60" y="46"/><use href="#stud" x="88" y="55"/>
+</svg>

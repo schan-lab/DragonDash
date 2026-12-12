@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0876de"/><stop offset=".53" stop-color="#41ccfc"/><stop offset="1" stop-color="#d6ffff"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop stop-color="#ecffff" stop-opacity=".84"/><stop offset="1" stop-color="#d1fffe" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+      <circle cx="6" cy="6" r="2.5" fill="#095abd" opacity=".2"/>
+    </pattern>
+    <g id="bank">
+      <path fill="#a1e1fa" d="M0 0h95v-46h106v-84h90v-40h124v60h64v71h67v38h87v170H0z"/>
+      <path fill="#efffff" d="M0 0h95v-46h106v-84h90v-40h124v60h64v71h67v38h87v20H507v-37H359v-59H244v60h-76v65H0z"/>
+    </g>
+    <g id="glint" fill="#fff"><path d="M0-17 4-4 16 0 4 4 0 17-4 4-16 0-4-4z"/></g>
+    <g id="blocks">
+      <path fill="#48a2da" d="M0 0h95v-133h70v65h56v-34h83v114h72v-39h55v-101h72v111h45v158H0z"/>
+      <path fill="#3788cd" d="M0 0h95v-133l-32 25v67H0zm221-102-25 19v78h25zm210-26-18 19v82h18z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+  <ellipse cx="800" cy="495" rx="718" ry="510" fill="url(#sun)"/>
+  <path fill="url(#dots)" d="M0 0h640L0 240zm1600 0H960l640 240z"/>
+  <g fill="#fff" opacity=".15">
+    <path d="M0 60 710 395 0 140zm0 175 590 155L0 262zm1600-65L950 386l650-264zm0 62-570 151 570-178zM0 560l650-83L0 656zm1600 84-620-162 620 72z"/>
+  </g>
+  <g opacity=".63">
+    <use href="#bank" transform="translate(-140 329) scale(.85 .69)"/>
+    <use href="#bank" transform="translate(1720 260) scale(-.8 .58)"/>
+    <use href="#bank" transform="translate(1112 381) scale(.36 .28)"/>
+    <use href="#bank" transform="translate(290 474) scale(.28 .25)"/>
+  </g>
+  <g opacity=".38">
+    <use href="#blocks" transform="translate(0 650) scale(1.2 1.3)"/>
+    <use href="#blocks" transform="translate(1600 660) scale(-1 1.2)"/>
+  </g>
+  <use href="#bank" transform="translate(-315 739) scale(1.35 1.08)"/>
+  <use href="#bank" transform="translate(1860 752) scale(-1.33 1.21)"/>
+  <use href="#bank" transform="translate(307 890) scale(1.6 .95)"/>
+  <g opacity=".9">
+    <use href="#glint" transform="translate(501 243)"/><use href="#glint" transform="translate(1092 574)"/>
+    <use href="#glint" transform="translate(1205 268) scale(.7)"/><use href="#glint" transform="translate(603 570) scale(.65)"/>
+    <use href="#glint" transform="translate(418 310) scale(.42)"/><use href="#glint" transform="translate(1073 124) scale(.65)"/>
+  </g>
+</svg>
